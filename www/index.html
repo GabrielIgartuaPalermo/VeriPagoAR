@@ -6,10 +6,12 @@
   <title>VeriPagoAR - Anti-Fraude y Caja en Vivo</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Tesseract.js para OCR en el celular -->
+  <!-- Tesseract.js para OCR -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <!-- PDF.js para extraer texto y metadatos de PDFs -->
+  <!-- PDF.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Html5-Qrcode para Escáner Integrado -->
+  <script src="https://unpkg.com/html5-qrcode"></script>
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   </script>
@@ -22,6 +24,26 @@
       50% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
     }
   </style>
+
+  <!-- PANTALLA DE AUTENTICACIÓN -->
+  <div id="auth-screen" class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-4">
+      <h1 class="text-2xl font-black text-white text-center">VeriPago<span class="text-emerald-400">AR</span></h1>
+      <div id="auth-alert" class="hidden text-xs p-3 rounded-lg bg-rose-950/30 text-rose-300 border border-rose-900"></div>
+      <form onsubmit="event.preventDefault();" class="space-y-3">
+        <input type="email" id="login-email" placeholder="Correo" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <input type="password" id="login-password" placeholder="Contraseña" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <button id="btn-login" onclick="ejecutarLogin()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-lg">Iniciar Sesión</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL ESCÁNER QR -->
+  <div id="scanner-modal" class="hidden fixed inset-0 z-50 bg-black flex flex-col items-center justify-center">
+    <div id="reader" class="w-full h-64"></div>
+    <button onclick="cerrarScanner()" class="mt-4 bg-slate-800 text-white px-6 py-2 rounded-lg">Cerrar</button>
+  </div>
+
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -57,6 +79,11 @@
           <h2 id="vivoMonto" class="text-3xl font-black text-white mt-1">$ 0</h2>
           <p id="vivoDetalle" class="text-xs text-emerald-200 mt-0.5">De: ---</p>
           <p id="vivoApp" class="text-[11px] text-emerald-400/80 mt-0.5">Vía ---</p>
+
+      <button onclick="iniciarScanner()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl border border-slate-700">
+        📱 Escanear Código QR
+      </button>
+
         </div>
         <button onclick="document.getElementById('alertaCobroVivo').classList.add('hidden')" class="text-emerald-300 text-lg font-bold px-2">✕</button>
       </div>
@@ -204,13 +231,20 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, push, set, get, onChildAdded, query, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-    // Usamos tu proyecto Firebase ya activo (o reemplazable por uno exclusivo)
+    // Usamos tu proyecto Firebase ya activo
     const firebaseConfig = {
-      databaseURL: "https://programarastreopalermo-default-rtdb.firebaseio.com"
+      databaseURL: "https://programarastreopalermo-default-rtdb.firebaseio.com",
+      authDomain: "programarastreopalermo.firebaseapp.com",
+      projectId: "programarastreopalermo",
+      storageBucket: "programarastreopalermo.firebasestorage.app",
+      messagingSenderId: "912734881599",
+      appId: "1:912734881599:web:b2e728339d239f0e71358a"
     };
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
+    const auth = getAuth(app);
 
     let configComercio = JSON.parse(localStorage.getItem('veripago_cfg') || '{"codigo":"DEMO-LOCAL","titular":"","alias":"","cbu":""}');
     let ultimoAnalisis = null;
@@ -287,6 +321,23 @@
           timestamp: Date.now()
         });
       });
+    }
+
+    // --- Validación de Correo (Agregada) ---
+    async function verificarAcceso() {
+        const user = auth.currentUser;
+        if (!user) {
+            document.getElementById('auth-screen').classList.remove('hidden');
+            return;
+        }
+        await user.reload();
+        if (!user.emailVerified) {
+            document.getElementById('auth-alert').textContent = "Por favor, verifica tu correo electrónico para continuar.";
+            document.getElementById('auth-alert').classList.remove('hidden');
+            // Opcional: mostrar pantalla de verificación aquí si quisieras mejorar la UI
+            return;
+        }
+        document.getElementById('auth-screen').classList.add('hidden');
     }
 
     window.activarModoDueno = async () => {
@@ -603,6 +654,58 @@
       renderCaja();
       alert('✅ Operación registrada en caja y bloqueada contra reutilización.');
     };
+
+
+    // Autenticación
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        await verificarAcceso();
+      } else {
+        document.getElementById('auth-screen').classList.remove('hidden');
+      }
+    });
+
+    window.ejecutarLogin = async () => {
+      const email = document.getElementById('login-email').value;
+      const pass = document.getElementById('login-password').value;
+      const alert = document.getElementById('auth-alert');
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        await verificarAcceso();
+      } catch (e) {
+        alert.textContent = e.message;
+        alert.classList.remove('hidden');
+      }
+    };
+
+    // Scanner
+    let scanner;
+    window.iniciarScanner = () => {
+      document.getElementById('scanner-modal').classList.remove('hidden');
+      scanner = new Html5Qrcode("reader");
+      scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, (decodedText) => {
+        scanner.stop();
+        document.getElementById('scanner-modal').classList.add('hidden');
+        validarQR(decodedText);
+      });
+    };
+    window.cerrarScanner = () => {
+      if (scanner) scanner.stop();
+      document.getElementById('scanner-modal').classList.add('hidden');
+    };
+
+    async function validarQR(texto) {
+      // Asumimos que el QR contiene el ID de la operación
+      const idOp = texto.trim();
+      const codigo = configComercio.codigo || 'DEMO-LOCAL';
+      const snap = await get(ref(db, `veripago/${codigo}/operaciones_usadas/${idOp}`));
+      if (snap.exists()) {
+        alert('❌ QR Inválido: Operación ya registrada anteriormente.');
+      } else {
+        alert('✅ QR Válido: Procediendo a procesar...');
+        // Aquí podrías disparar el flujo de caja
+      }
+    }
 
     function renderCaja() {
       const total = historialCaja.reduce((acc, item) => acc + item.monto, 0);
