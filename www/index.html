@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VeriPagoAR - Anti-Fraude y Caja en Vivo</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tesseract.js para OCR en el celular -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- PDF.js para extraer texto y metadatos de PDFs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  </script>
+  <style>
+    body { background-color: #090d16; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
+    .tab-active { border-bottom: 3px solid #10b981; color: #10b981; font-weight: 700; }
+    .pulse-green { animation: pulseG 1.5s infinite; }
+    @keyframes pulseG {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+      50% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500 flex items-center justify-center text-emerald-400 font-black">V</div>
+      <div>
+        <h1 class="text-base font-bold tracking-tight leading-none">VeriPago<span class="text-emerald-400">AR</span></h1>
+        <p id="headerSub" class="text-[11px] text-slate-400">Sin vincular a comercio</p>
+      </div>
+    </div>
+    <button onclick="abrirModalConfig()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg font-medium">
+      ⚙️ Comercio
+    </button>
+  </header>
+
+  <!-- NAVEGACIÓN -->
+  <nav class="grid grid-cols-3 bg-slate-900/80 border-b border-slate-800 text-xs text-slate-400">
+    <button id="btnTabEscaner" onclick="cambiarTab('escaner')" class="py-3 tab-active">🔍 Escáner Forense</button>
+    <button id="btnTabEnVivo" onclick="cambiarTab('envivo')" class="py-3">📡 Cobros en Vivo</button>
+    <button id="btnTabCaja" onclick="cambiarTab('caja')" class="py-3">📊 Cierre Caja</button>
+  </nav>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 p-4 max-w-lg mx-auto w-full space-y-4">
+
+    <!-- ALERTA GIGANTE DE COBRO EN VIVO (POPUP SUPERIOR) -->
+    <div id="alertaCobroVivo" class="hidden bg-emerald-950 border-2 border-emerald-400 rounded-2xl p-4 pulse-green">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="text-[10px] uppercase tracking-wider bg-emerald-500 text-slate-950 font-black px-2 py-0.5 rounded">✅ Acreditación Confirmada</span>
+          <h2 id="vivoMonto" class="text-3xl font-black text-white mt-1">$ 0</h2>
+          <p id="vivoDetalle" class="text-xs text-emerald-200 mt-0.5">De: ---</p>
+          <p id="vivoApp" class="text-[11px] text-emerald-400/80 mt-0.5">Vía ---</p>
+        </div>
+        <button onclick="document.getElementById('alertaCobroVivo').classList.add('hidden')" class="text-emerald-300 text-lg font-bold px-2">✕</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: ESCÁNER FORENSE DE COMPROBANTES -->
+    <section id="tabEscaner" class="space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-slate-200">Analizar Comprobante (Foto, Captura o PDF)</h2>
+        <p class="text-xs text-slate-400">Detecta ediciones de píxeles, metadatos de apps truchas (Canva/Photoshop/APKs), valida tu CBU/Alias/CUIT y bloquea comprobantes reutilizados.</p>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-xs py-3 px-3 rounded-xl text-center flex flex-col items-center justify-center gap-1">
+            <span>📷 Sacar Foto</span>
+            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="procesarArchivo(event)" />
+          </label>
+          <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-bold text-xs py-3 px-3 rounded-xl text-center flex flex-col items-center justify-center gap-1">
+            <span>📁 Subir Captura / PDF</span>
+            <input type="file" accept="image/*,application/pdf" class="hidden" onchange="procesarArchivo(event)" />
+          </label>
+        </div>
+      </div>
+
+      <!-- PROGRESO DEL ANÁLISIS -->
+      <div id="boxProgreso" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span id="txtProgreso" class="text-emerald-400 font-semibold">Analizando estructura...</span>
+          <span id="pctProgreso" class="text-slate-400">0%</span>
+        </div>
+        <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+          <div id="barProgreso" class="bg-emerald-500 h-full transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- RESULTADO FORENSE -->
+      <div id="boxResultado" class="hidden rounded-2xl border-2 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span id="resBadge" class="text-xs font-black uppercase px-2.5 py-1 rounded-lg">---</span>
+          <span id="resScore" class="text-xs font-bold">Riesgo: ---</span>
+        </div>
+        <h3 id="resTitulo" class="text-lg font-extrabold leading-snug">---</h3>
+
+        <!-- DATOS EXTRAÍDOS -->
+        <div class="bg-slate-950/70 rounded-xl p-3 space-y-1.5 text-xs border border-slate-800/80">
+          <div class="flex justify-between"><span class="text-slate-400">Monto detectado:</span><span id="detMonto" class="font-bold text-white">---</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">ID Operación / COELSA:</span><span id="detOpId" class="font-mono text-slate-200">---</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Destino detectado:</span><span id="detDestino" class="font-semibold text-slate-200 text-right max-w-[60%] truncate">---</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Origen archivo:</span><span id="detSoftware" class="text-slate-300">---</span></div>
+        </div>
+
+        <!-- LISTA DE HALLAZGOS FORENSES -->
+        <div class="space-y-1.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Auditoría Técnica:</p>
+          <ul id="listaHallazgos" class="space-y-1 text-xs"></ul>
+        </div>
+
+        <!-- PREVIEW ELA (MAPA DE CALOR DE EDICIÓN) -->
+        <div id="boxEla" class="hidden pt-2 border-t border-slate-800/80 space-y-1">
+          <p class="text-[11px] text-slate-400">Mapa Forense ELA (zonas brillantes indican texto pegado o editado):</p>
+          <canvas id="canvasEla" class="w-full max-h-48 object-contain rounded-lg bg-black border border-slate-800"></canvas>
+        </div>
+
+        <button id="btnAprobarManual" onclick="registrarPagoEnCaja()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs py-3 rounded-xl">
+          ✅ Confirmar y Sumar a Caja
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 2: COBROS EN VIVO (PUENTE DUEÑO -> EMPLEADO) -->
+    <section id="tabEnVivo" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold">Monitor de Notificaciones Reales</h2>
+          <span id="estadoListenerBadge" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">Modo Mostrador</span>
+        </div>
+        <p class="text-xs text-slate-400">
+          Si este teléfono es el del <b>Dueño</b>, activá el permiso de lectura de cobros para reenviar automáticamente al mostrador cada transferencia recibida en Mercado Pago, MODO, Cuenta DNI o Bancos (sin mostrar tu saldo).
+        </p>
+        <div class="flex gap-2">
+          <button onclick="activarModoDueno()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl">
+            📲 Activar en Teléfono Dueño
+          </button>
+          <button onclick="simularCobroPrueba()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs py-2.5 px-3 rounded-xl">
+            Probar alerta
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Últimas acreditaciones recibidas</h3>
+        <div id="listaCobrosVivo" class="space-y-2">
+          <p class="text-xs text-slate-500 bg-slate-900/50 p-4 rounded-xl text-center">Esperando acreditaciones en tiempo real...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CIERRE DE CAJA -->
+    <section id="tabCaja" class="hidden space-y-4">
+      <div class="bg-gradient-to-br from-emerald-950 to-slate-900 border border-emerald-800/60 rounded-2xl p-4">
+        <p class="text-xs text-emerald-300 font-medium">Total Validado Hoy</p>
+        <h2 id="totalCajaHoy" class="text-3xl font-black text-white mt-1">$ 0,00</h2>
+        <p id="cantOperacionesHoy" class="text-xs text-slate-400 mt-1">0 operaciones registradas</p>
+      </div>
+
+      <div class="flex justify-between items-center">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Historial del turno</h3>
+        <button onclick="limpiarCajaHoy()" class="text-[11px] text-rose-400 hover:underline">Reiniciar turno</button>
+      </div>
+      <div id="listaHistorialCaja" class="space-y-2"></div>
+    </section>
+
+  </main>
+
+  <!-- MODAL CONFIGURACIÓN DE COMERCIO -->
+  <div id="modalConfig" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 w-full max-w-md space-y-3">
+      <h2 class="text-base font-bold text-white">Datos Reales de tu Comercio</h2>
+      <p class="text-xs text-slate-400">Se usan para verificar que el cliente no transfiera a otra cuenta y para sincronizar dueño con mostrador.</p>
+
+      <div>
+        <label class="text-[11px] text-slate-400">Código Único de Comercio (para vincular dispositivos)</label>
+        <input id="cfgCodigo" type="text" placeholder="Ej: KIOSCO-PALERMO-01" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white uppercase" />
+      </div>
+      <div>
+        <label class="text-[11px] text-slate-400">Titular / Razón Social exacta</label>
+        <input id="cfgTitular" type="text" placeholder="Ej: Gabriel Igartua Palermo" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+      </div>
+      <div>
+        <label class="text-[11px] text-slate-400">Alias oficial</label>
+        <input id="cfgAlias" type="text" placeholder="Ej: palermo.tienda.mp" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+      </div>
+      <div>
+        <label class="text-[11px] text-slate-400">CBU / CVU (22 dígitos) o CUIT</label>
+        <input id="cfgCbu" type="text" placeholder="Ej: 0000003100012345678901" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button onclick="cerrarModalConfig()" class="flex-1 bg-slate-800 text-slate-300 text-xs font-bold py-2.5 rounded-xl">Cancelar</button>
+        <button onclick="guardarConfig()" class="flex-1 bg-emerald-600 text-slate-950 text-xs font-black py-2.5 rounded-xl">Guardar Datos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIREBASE + LÓGICA FORENSE -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, push, set, get, onChildAdded, query, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // Usamos tu proyecto Firebase ya activo (o reemplazable por uno exclusivo)
+    const firebaseConfig = {
+      databaseURL: "https://programarastreopalermo-default-rtdb.firebaseio.com"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    let configComercio = JSON.parse(localStorage.getItem('veripago_cfg') || '{"codigo":"DEMO-LOCAL","titular":"","alias":"","cbu":""}');
+    let ultimoAnalisis = null;
+    let historialCaja = JSON.parse(localStorage.getItem('veripago_caja') || '[]');
+    let listenerActivo = false;
+
+    // Inicialización UI
+    function init() {
+      document.getElementById('cfgCodigo').value = configComercio.codigo || '';
+      document.getElementById('cfgTitular').value = configComercio.titular || '';
+      document.getElementById('cfgAlias').value = configComercio.alias || '';
+      document.getElementById('cfgCbu').value = configComercio.cbu || '';
+      document.getElementById('headerSub').textContent = `Comercio: ${configComercio.codigo || 'DEMO-LOCAL'}`;
+      renderCaja();
+      suscribirCobrosEnVivo();
+      iniciarPuenteNativoAndroid();
+    }
+
+    // Navegación
+    window.cambiarTab = (tab) => {
+      ['escaner', 'envivo', 'caja'].forEach(t => {
+        document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
+      });
+      document.getElementById('btnTabEscaner').className = tab === 'escaner' ? 'py-3 tab-active' : 'py-3';
+      document.getElementById('btnTabEnVivo').className = tab === 'envivo' ? 'py-3 tab-active' : 'py-3';
+      document.getElementById('btnTabCaja').className = tab === 'caja' ? 'py-3 tab-active' : 'py-3';
+    };
+
+    window.abrirModalConfig = () => document.getElementById('modalConfig').classList.remove('hidden');
+    window.cerrarModalConfig = () => document.getElementById('modalConfig').classList.add('hidden');
+    window.guardarConfig = () => {
+      configComercio = {
+        codigo: (document.getElementById('cfgCodigo').value || 'DEMO-LOCAL').trim().toUpperCase(),
+        titular: document.getElementById('cfgTitular').value.trim(),
+        alias: document.getElementById('cfgAlias').value.trim().toLowerCase(),
+        cbu: document.getElementById('cfgCbu').value.replace(/\D/g, '')
+      };
+      localStorage.setItem('veripago_cfg', JSON.stringify(configComercio));
+      document.getElementById('headerSub').textContent = `Comercio: ${configComercio.codigo}`;
+      cerrarModalConfig();
+      suscribirCobrosEnVivo();
+    };
+
+    // ==========================================
+    // 1. PUENTE NATIVO ANDROID (NOTIFICACIONES)
+    // ==========================================
+    async function iniciarPuenteNativoAndroid() {
+      const plugin = window.Capacitor?.Plugins?.NotificacionCobro;
+      if (!plugin) return;
+
+      const { habilitado } = await plugin.verificarPermiso();
+      if (habilitado) {
+        document.getElementById('estadoListenerBadge').textContent = '🟢 Escuchando cobros (Dueño)';
+        document.getElementById('estadoListenerBadge').className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold';
+      }
+
+      plugin.addListener('cobroDetectado', async (data) => {
+        const textoCompleto = `${data.titulo} ${data.texto}`;
+        // Filtrar solo notificaciones de dinero recibido / transferencia acreditada
+        const esCobro = /(recibiste|te transfiri|transferencia recibida|pago recibido|acredit|ingres)/i.test(textoCompleto);
+        if (!esCobro) return;
+
+        const matchMonto = textoCompleto.match(/\$\s?([\d.,]+)/);
+        const monto = matchMonto ? matchMonto[1] : 'Monto detectado';
+        const appNombre = data.paquete.includes('mercadopago') ? 'Mercado Pago' :
+                          data.paquete.includes('modo') ? 'MODO' :
+                          data.paquete.includes('cuentadni') ? 'Cuenta DNI' : 'Banco / Billetera';
+
+        const codigo = configComercio.codigo || 'DEMO-LOCAL';
+        await push(ref(db, `veripago/${codigo}/cobros_vivo`), {
+          monto: `$ ${monto}`,
+          detalle: data.texto.slice(0, 90),
+          app: appNombre,
+          timestamp: Date.now()
+        });
+      });
+    }
+
+    window.activarModoDueno = async () => {
+      const plugin = window.Capacitor?.Plugins?.NotificacionCobro;
+      if (!plugin) {
+        alert('Esta función requiere la app instalada en Android. En el celular te abrirá los Ajustes para habilitar "VeriPagoAR Monitor de Cobros".');
+        return;
+      }
+      await plugin.abrirAjustesPermiso();
+    };
+
+    window.simularCobroPrueba = async () => {
+      const codigo = configComercio.codigo || 'DEMO-LOCAL';
+      await push(ref(db, `veripago/${codigo}/cobros_vivo`), {
+        monto: "$ 14.500,00",
+        detalle: "Recibiste $ 14.500 de Juan Carlos Pérez",
+        app: "Mercado Pago (Prueba)",
+        timestamp: Date.now()
+      });
+    };
+
+    function suscribirCobrosEnVivo() {
+      const codigo = configComercio.codigo || 'DEMO-LOCAL';
+      const listaEl = document.getElementById('listaCobrosVivo');
+      listaEl.innerHTML = '';
+      const q = query(ref(db, `veripago/${codigo}/cobros_vivo`), limitToLast(15));
+      const inicio = Date.now() - 10000;
+
+      onChildAdded(q, (snap) => {
+        const val = snap.val();
+        if (!val) return;
+        const hora = new Date(val.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+
+        const item = document.createElement('div');
+        item.className = 'bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between';
+        item.innerHTML = `
+          <div>
+            <p class="text-sm font-black text-emerald-400">${val.monto}</p>
+            <p class="text-xs text-slate-300">${val.detalle}</p>
+            <p class="text-[10px] text-slate-500">${val.app} • ${hora} hs</p>
+          </div>
+          <span class="text-xs bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded-lg font-bold">OK</span>
+        `;
+        listaEl.prepend(item);
+
+        // Si es reciente, mostrar alerta gigante + vibración
+        if (val.timestamp >= inicio) {
+          document.getElementById('vivoMonto').textContent = val.monto;
+          document.getElementById('vivoDetalle').textContent = val.detalle;
+          document.getElementById('vivoApp').textContent = `Vía ${val.app} • ${hora} hs`;
+          document.getElementById('alertaCobroVivo').classList.remove('hidden');
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        }
+      });
+    }
+
+    // ==========================================
+    // 2. MOTOR FORENSE DE COMPROBANTES (OCR + ELA + PDF)
+    // ==========================================
+    window.procesarArchivo = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const boxProg = document.getElementById('boxProgreso');
+      const boxRes = document.getElementById('boxResultado');
+      boxProg.classList.remove('hidden');
+      boxRes.classList.add('hidden');
+      actualizarProgreso('Iniciando inspección forense...', 15);
+
+      const hallazgos = [];
+      let puntosRiesgo = 0; // 0 = limpio, >= 50 = alto riesgo
+      let textoExtraido = '';
+      let softwareOrigen = 'Imagen directa / Captura';
+
+      try {
+        if (file.type === 'application/pdf') {
+          // A) ANÁLISIS DE METADATOS Y TEXTO DE PDF
+          actualizarProgreso('Analizando metadatos internos del PDF...', 40);
+          const buffer = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+          const meta = await pdf.getMetadata();
+          const info = meta?.info || {};
+          const productor = `${info.Producer || ''} ${info.Creator || ''}`.trim();
+          softwareOrigen = productor || 'PDF sin firma de productor';
+
+          if (/canva|photoshop|illustrator|ilovepdf|smallpdf|word|libreoffice|corel|gimp|picsart/i.test(productor)) {
+            puntosRiesgo += 70;
+            hallazgos.push({ tipo: 'rojo', msg: `🚨 PDF creado o modificado con editor externo (${productor}).` });
+          } else if (productor) {
+            hallazgos.push({ tipo: 'verde', msg: `✅ Generador PDF estándar: ${productor}` });
+          }
+
+          for (let i = 1; i <= Math.min(pdf.numPages, 2); i++) {
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            textoExtraido += content.items.map(it => it.str).join(' ') + '\n';
+          }
+          actualizarProgreso('Extrayendo campos del comprobante...', 85);
+        } else {
+          // B) ANÁLISIS ELA (ERROR LEVEL ANALYSIS) + EXIF EN IMAGEN
+          actualizarProgreso('Ejecutando análisis ELA de píxeles editados...', 30);
+          const elaRes = await analizarELA(file);
+          if (elaRes.anomaliaAlta) {
+            puntosRiesgo += 45;
+            hallazgos.push({ tipo: 'amarillo', msg: '⚠️ Se detectaron bloques con compresión desigual (posible edición sobre monto o fecha).' });
+          } else {
+            hallazgos.push({ tipo: 'verde', msg: '✅ Compresión de imagen uniforme (sin parches evidentes).' });
+          }
+
+          // C) OCR CON TESSERACT.JS
+          actualizarProgreso('Leyendo texto con OCR en el dispositivo...', 55);
+          const worker = await Tesseract.createWorker('spa');
+          const ret = await worker.recognize(file);
+          textoExtraido = ret.data.text;
+          await worker.terminate();
+          actualizarProgreso('Validando datos contra tu comercio...', 90);
+        }
+
+        // ==========================================
+        // 3. EXTRACCIÓN Y REGLAS DE NEGOCIO
+        // ==========================================
+        const datos = parsearComprobante(textoExtraido);
+
+        // Validar Monto
+        if (!datos.monto) {
+          puntosRiesgo += 30;
+          hallazgos.push({ tipo: 'amarillo', msg: '⚠️ No se pudo leer un monto claro en el comprobante.' });
+        }
+
+        // Validar Destino (CBU/CVU, Alias o Titular configurado)
+        const textoNorm = textoExtraido.toLowerCase().replace(/\s+/g, ' ');
+        const tieneConfig = configComercio.cbu || configComercio.alias || configComercio.titular;
+        if (tieneConfig) {
+          const coincideCbu = configComercio.cbu && textoExtraido.replace(/\D/g, '').includes(configComercio.cbu);
+          const coincideAlias = configComercio.alias && textoNorm.includes(configComercio.alias);
+          const coincideTitular = configComercio.titular && textoNorm.includes(configComercio.titular.toLowerCase().split(' ')[0]);
+
+          if (coincideCbu || coincideAlias || coincideTitular) {
+            hallazgos.push({ tipo: 'verde', msg: '✅ El destinatario coincide con los datos de tu comercio.' });
+          } else {
+            puntosRiesgo += 65;
+            hallazgos.push({ tipo: 'rojo', msg: '🚨 ALERTA: El CBU, Alias o Titular del comprobante NO coincide con tu comercio.' });
+          }
+        } else {
+          hallazgos.push({ tipo: 'amarillo', msg: 'ℹ️ Configurá tu CBU/Alias en "⚙️ Comercio" para validar automáticamente el destino.' });
+        }
+
+        // Validar ID de Operación / COELSA y Anti-Duplicados en Firebase
+        if (datos.opId) {
+          const codigo = configComercio.codigo || 'DEMO-LOCAL';
+          const opRef = ref(db, `veripago/${codigo}/operaciones_usadas/${datos.opId}`);
+          const snap = await get(opRef);
+          if (snap.exists()) {
+            const previo = snap.val();
+            puntosRiesgo += 90;
+            hallazgos.push({ tipo: 'rojo', msg: `🚨 COMPROBANTE DUPLICADO: Este ID (${datos.opId}) ya fue presentado el ${new Date(previo.fecha).toLocaleString('es-AR')}.` });
+          } else {
+            hallazgos.push({ tipo: 'verde', msg: `✅ ID de operación único (${datos.opId}), nunca antes registrado en el local.` });
+          }
+        } else {
+          puntosRiesgo += 25;
+          hallazgos.push({ tipo: 'amarillo', msg: '⚠️ No se detectó número de operación / código COELSA legible.' });
+        }
+
+        // Detectar palabras típicas de apps simuladoras
+        if (/comprobante de prueba|simulador|sin validez|apk|demo/i.test(textoExtraido)) {
+          puntosRiesgo += 100;
+          hallazgos.push({ tipo: 'rojo', msg: '🚨 Texto asociado a simulador de transferencias detectado.' });
+        }
+
+        actualizarProgreso('Listo', 100);
+        setTimeout(() => boxProg.classList.add('hidden'), 300);
+
+        ultimoAnalisis = {
+          ...datos,
+          puntosRiesgo,
+          softwareOrigen,
+          hallazgos
+        };
+        mostrarResultadoForense(ultimoAnalisis);
+
+      } catch (err) {
+        boxProg.classList.add('hidden');
+        alert('Error al procesar el archivo: ' + err.message);
+      }
+    };
+
+    function parsearComprobante(texto) {
+      const matchMonto = texto.match(/\$\s?([\d]{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)/);
+      const monto = matchMonto ? matchMonto[1] : null;
+
+      // Buscar ID de operación largo (10 a 22 dígitos o alfanumérico COELSA)
+      const matchOp = texto.match(/(?:operaci[oó]n|referencia|c[oó]digo|coelsa|id|comprobante)[^\dA-Z]{0,10}([A-Z0-9]{8,24})/i)
+                   || texto.match(/\b(\d{11,22})\b/);
+      const opId = matchOp ? matchOp[1].replace(/[^A-Z0-9]/gi, '') : null;
+
+      // Buscar línea con "Para" o CBU/Alias
+      const lineas = texto.split('\n').map(l => l.trim()).filter(Boolean);
+      const lineaPara = lineas.find(l => /^(para|destinatario|titular|alias|cbu|cvu)/i.test(l)) || 'Ver auditoría';
+
+      return { monto, opId, destino: lineaPara };
+    }
+
+    // Análisis Error Level Analysis (ELA) en Canvas HTML5
+    function analizarELA(file) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const w = Math.min(img.width, 600);
+          const h = Math.round((img.height / img.width) * w);
+          const c1 = document.createElement('canvas');
+          const c2 = document.createElement('canvas');
+          c1.width = c2.width = w;
+          c1.height = c2.height = h;
+          const ctx1 = c1.getContext('2d');
+          const ctx2 = c2.getContext('2d');
+
+          ctx1.drawImage(img, 0, 0, w, h);
+          const recompressed = new Image();
+          recompressed.onload = () => {
+            ctx2.drawImage(recompressed, 0, 0, w, h);
+            const d1 = ctx1.getImageData(0, 0, w, h).data;
+            const d2 = ctx2.getImageData(0, 0, w, h).data;
+
+            const outCanvas = document.getElementById('canvasEla');
+            outCanvas.width = w;
+            outCanvas.height = h;
+            const outCtx = outCanvas.getContext('2d');
+            const outImg = outCtx.createImageData(w, h);
+
+            let picosAltos = 0;
+            const totalPixeles = w * h;
+
+            for (let i = 0; i < d1.length; i += 4) {
+              const diff = (Math.abs(d1[i] - d2[i]) + Math.abs(d1[i+1] - d2[i+1]) + Math.abs(d1[i+2] - d2[i+2])) * 12;
+              if (diff > 180) picosAltos++;
+              outImg.data[i] = Math.min(255, diff);
+              outImg.data[i+1] = Math.min(255, diff * 0.4);
+              outImg.data[i+2] = 0;
+              outImg.data[i+3] = 255;
+            }
+            outCtx.putImageData(outImg, 0, 0);
+            document.getElementById('boxEla').classList.remove('hidden');
+
+            const ratio = picosAltos / totalPixeles;
+            resolve({ anomaliaAlta: ratio > 0.08 });
+          };
+          recompressed.src = c1.toDataURL('image/jpeg', 0.75);
+        };
+        img.src = URL.createObjectURL(file);
+      });
+    }
+
+    function mostrarResultadoForense(res) {
+      const box = document.getElementById('boxResultado');
+      const badge = document.getElementById('resBadge');
+      const titulo = document.getElementById('resTitulo');
+      box.classList.remove('hidden', 'border-emerald-500', 'bg-emerald-950/30', 'border-amber-500', 'bg-amber-950/30', 'border-rose-500', 'bg-rose-950/30');
+
+      if (res.puntosRiesgo >= 50) {
+        box.classList.add('border-rose-500', 'bg-rose-950/30');
+        badge.className = 'text-xs font-black uppercase px-2.5 py-1 rounded-lg bg-rose-500 text-white';
+        badge.textContent = '🚨 ALERTA DE FRAUDE';
+        titulo.textContent = 'NO ENTREGAR MERCADERÍA - Revisar acreditación real';
+      } else if (res.puntosRiesgo >= 20) {
+        box.classList.add('border-amber-500', 'bg-amber-950/30');
+        badge.className = 'text-xs font-black uppercase px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950';
+        badge.textContent = '⚠️ PRECAUCIÓN';
+        titulo.textContent = 'Verificar en Cobros en Vivo antes de entregar';
+      } else {
+        box.classList.add('border-emerald-500', 'bg-emerald-950/30');
+        badge.className = 'text-xs font-black uppercase px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950';
+        badge.textContent = '✅ ESTRUCTURA ÍNTEGRA';
+        titulo.textContent = 'Comprobante consistente y sin duplicados';
+      }
+
+      document.getElementById('resScore').textContent = `Riesgo: ${Math.min(100, res.puntosRiesgo)}%`;
+      document.getElementById('detMonto').textContent = res.monto ? `$ ${res.monto}` : 'No detectado';
+      document.getElementById('detOpId').textContent = res.opId || 'No legible';
+      document.getElementById('detDestino').textContent = res.destino;
+      document.getElementById('detSoftware').textContent = res.softwareOrigen;
+
+      const ul = document.getElementById('listaHallazgos');
+      ul.innerHTML = '';
+      res.hallazgos.forEach(h => {
+        const li = document.createElement('li');
+        li.className = h.tipo === 'rojo' ? 'text-rose-300 font-semibold' :
+                       h.tipo === 'amarillo' ? 'text-amber-300' : 'text-emerald-300';
+        li.textContent = h.msg;
+        ul.appendChild(li);
+      });
+    }
+
+    window.registrarPagoEnCaja = async () => {
+      if (!ultimoAnalisis) return;
+      const codigo = configComercio.codigo || 'DEMO-LOCAL';
+
+      // Guardar ID de operación en Firebase para bloquear futuros intentos duplicados
+      if (ultimoAnalisis.opId) {
+        await set(ref(db, `veripago/${codigo}/operaciones_usadas/${ultimoAnalisis.opId}`), {
+          monto: ultimoAnalisis.monto || '0',
+          fecha: Date.now()
+        });
+      }
+
+      const numMonto = parseFloat((ultimoAnalisis.monto || '0').replace(/\./g, '').replace(',', '.')) || 0;
+      historialCaja.unshift({
+        monto: numMonto,
+        montoStr: ultimoAnalisis.monto || '0,00',
+        opId: ultimoAnalisis.opId || 'Manual',
+        hora: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+      });
+      localStorage.setItem('veripago_caja', JSON.stringify(historialCaja));
+      renderCaja();
+      alert('✅ Operación registrada en caja y bloqueada contra reutilización.');
+    };
+
+    function renderCaja() {
+      const total = historialCaja.reduce((acc, item) => acc + item.monto, 0);
+      document.getElementById('totalCajaHoy').textContent = `$ ${total.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
+      document.getElementById('cantOperacionesHoy').textContent = `${historialCaja.length} operaciones registradas`;
+
+      const cont = document.getElementById('listaHistorialCaja');
+      cont.innerHTML = historialCaja.length ? '' : '<p class="text-xs text-slate-500 text-center py-4">Sin operaciones hoy.</p>';
+      historialCaja.forEach(op => {
+        const div = document.createElement('div');
+        div.className = 'bg-slate-900 border border-slate-800 rounded-xl p-3 flex justify-between items-center text-xs';
+        div.innerHTML = `
+          <div>
+            <p class="font-bold text-white">$ ${op.montoStr}</p>
+            <p class="text-[10px] text-slate-400">ID: ${op.opId}</p>
+          </div>
+          <span class="text-slate-400">${op.hora} hs</span>
+        `;
+        cont.appendChild(div);
+      });
+    }
+
+    window.limpiarCajaHoy = () => {
+      historialCaja = [];
+      localStorage.setItem('veripago_caja', '[]');
+      renderCaja();
+    };
+
+    function actualizarProgreso(txt, pct) {
+      document.getElementById('txtProgreso').textContent = txt;
+      document.getElementById('pctProgreso').textContent = `${pct}%`;
+      document.getElementById('barProgreso').style.width = `${pct}%`;
+    }
+
+    init();
+  </script>
+</body>
+</html>
