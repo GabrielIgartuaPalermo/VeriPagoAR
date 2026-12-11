@@ -1,4 +1,4 @@
-﻿package com.palermo.veripago;
+package com.palermo.veripago;
 
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;

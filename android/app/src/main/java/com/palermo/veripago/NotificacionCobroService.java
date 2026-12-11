@@ -1,4 +1,4 @@
-﻿package com.palermo.veripago;
+package com.palermo.veripago;
 
 import android.app.Notification;
 import android.os.Bundle;
