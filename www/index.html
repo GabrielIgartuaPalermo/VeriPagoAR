@@ -656,27 +656,94 @@
     };
 
 
-    // Autenticación
-    onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        await verificarAcceso();
-      } else {
-        document.getElementById('auth-screen').classList.remove('hidden');
-      }
-    });
+    // Flujo de Registro y Pendiente de Autorización
+    window.registrarUsuarioYSolicitarAutorizacion = async function () {
+      const email = document.getElementById("reg-email").value.trim();
+      const password = document.getElementById("reg-password").value;
+      const nombre = document.getElementById("reg-nombre").value.trim();
+      const btn = document.getElementById("btn-reg-submit");
 
-    window.ejecutarLogin = async () => {
-      const email = document.getElementById('login-email').value;
-      const pass = document.getElementById('login-password').value;
-      const alert = document.getElementById('auth-alert');
+      hideAlert("auth-alert");
+      if (!nombre) {
+        showAlert("auth-alert", "Por favor, ingresa tu nombre y apellido.", "error"); return;
+      }
+      if (password !== document.getElementById("reg-password-confirm").value) {
+        showAlert("auth-alert", "Las contraseñas no coinciden.", "error"); return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Creando cuenta...";
+
       try {
-        await signInWithEmailAndPassword(auth, email, pass);
-        await verificarAcceso();
-      } catch (e) {
-        alert.textContent = e.message;
-        alert.classList.remove('hidden');
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(userCredential.user, { displayName: nombre });
+        await sendEmailVerification(userCredential.user);
+
+        // Marcar como pendiente de autorización del administrador
+        await set(ref(db, `usuarios_autorizados/${userCredential.user.uid}`), {
+          email: email,
+          nombre: nombre,
+          estado: 'pendiente',
+          fechaRegistro: Date.now()
+        });
+
+        // Mostrar pantalla de espera/verificación
+        document.getElementById("verify-email-display").textContent = email;
+        mostrarPantalla("verify-screen"); // Asumiendo que verify-screen se usa para mostrar estado general
+        showAlert("verify-alert", "¡Tu cuenta ha sido creada y está pendiente de aprobación por el administrador! Recibirás un correo cuando esté lista.", "info");
+
+      } catch (err) {
+        // Manejo de errores específicos de autenticación
+        showAlert("auth-alert", traducirErrorAuth(err.code), "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Registrarme y Solicitar Autorización";
       }
     };
+
+    // Modificar la pantalla de inicio de sesión para mostrar estados específicos
+    async function verificarAccesoYEstadoCuenta() {
+      const user = auth.currentUser;
+      if (!user) {
+        mostrarPantalla("auth-screen"); // Mostrar login si no hay usuario logueado
+        return;
+      }
+
+      try {
+        await user.reload(); // Refresca el estado del usuario (ej: emailVerified)
+        const uid = user.uid;
+        const estadoSnap = await get(ref(db, `usuarios_autorizados/${uid}/estado`));
+        const estadoActual = estadoSnap.exists() ? estadoSnap.val() : 'pendiente'; // Default a pendiente si no existe registro
+
+        if (!user.emailVerified) {
+          // Si el email no está verificado, mostrar pantalla de verificación (o mensaje)
+          document.getElementById("verify-email-display").textContent = user.email;
+          mostrarPantalla("verify-screen");
+          showAlert("verify-alert", "Por favor, verifica tu correo electrónico para activar tu cuenta.", "info");
+          return;
+        }
+
+        if (estadoActual === 'autorizada') {
+          // Acceso concedido
+          mostrarPantalla("main-app-screen"); // Asumiendo que esta es la pantalla principal de la app
+        } else if (estadoActual === 'pendiente') {
+          // Cuenta pendiente de aprobación del admin
+          document.getElementById("verify-email-display").textContent = user.email;
+          mostrarPantalla("verify-screen"); // Reutilizando esta pantalla para mostrar mensajes generales
+          showAlert("verify-alert", "Tu cuenta está pendiente de aprobación por el administrador. Recibirás una notificación cuando sea autorizada.", "info");
+        } else { // 'no_autorizada' o cualquier otro estado no válido
+          // Cuenta rechazada o no autorizada
+          document.getElementById("verify-email-display").textContent = user.email;
+          mostrarMensaje("Tu cuenta no ha sido autorizada para usar esta aplicación.", "bg-rose-950/40 text-rose-300 border border-rose-800"); // Usando un mensaje general de error
+          mostrarPantalla("verify-screen"); // Mostrar la pantalla de estado general
+        }
+
+      } catch (e) {
+        console.error("Error al verificar estado de cuenta:", e);
+        mostrarMensaje("Ocurrió un error al verificar tu cuenta. Intenta más tarde.", "bg-rose-950/40 text-rose-300 border border-rose-800");
+        mostrarPantalla("verify-screen");
+      }
+    }
 
     // Scanner
     let scanner;
