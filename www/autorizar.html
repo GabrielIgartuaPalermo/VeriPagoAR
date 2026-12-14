@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeriPagoAR - Autorizaciones</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background-color: #090d16; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
+    button { transition: transform 0.1s ease, filter 0.15s ease; }
+    button:active { transform: scale(0.96); filter: brightness(0.9); }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4">
+    <div class="text-center">
+      <h1 class="text-2xl font-black text-white">VeriPago<span class="text-emerald-400">AR</span></h1>
+      <p class="text-xs text-slate-400 mt-1">Control de Autorizaciones de Administrador</p>
+    </div>
+
+    <div id="resultado-accion" class="hidden p-4 rounded-xl text-center font-bold text-sm"></div>
+
+    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 text-xs space-y-2">
+      <p class="text-slate-400">Detalles de la solicitud:</p>
+      <div class="flex justify-between"><span class="text-slate-400">ID:</span><span id="lbl-uid" class="font-mono text-slate-200">---</span></div>
+      <div class="flex justify-between"><span class="text-slate-400">Correo:</span><span id="lbl-email" class="font-semibold text-white">---</span></div>
+      <div class="flex justify-between"><span class="text-slate-400">Estado:</span><span id="lbl-estado" class="font-bold text-emerald-400">Cargando...</span></div>
+    </div>
+
+    <div class="flex gap-2 pt-2">
+      <button onclick="resolverSolicitud('autorizada')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs py-3 rounded-xl">
+        ✅ Autorizar
+      </button>
+      <button onclick="resolverSolicitud('no_autorizada')" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-black text-xs py-3 rounded-xl">
+        ❌ No Autorizar
+      </button>
+    </div>
+
+    <div class="text-center pt-2 border-t border-slate-800">
+      <p class="text-[11px] text-slate-500">Admin: igartuapalermo@gmail.com</p>
+    </div>
+  </div>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      databaseURL: "https://programarastreopalermo-default-rtdb.firebaseio.com",
+      authDomain: "programarastreopalermo.firebaseapp.com",
+      projectId: "programarastreopalermo",
+      storageBucket: "programarastreopalermo.firebasestorage.app",
+      messagingSenderId: "912734881599",
+      appId: "1:912734881599:web:b2e728339d239f0e71358a"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const params = new URLSearchParams(window.location.search);
+    const uid = params.get("uid");
+    const email = params.get("email") || "";
+    const action = params.get("action");
+
+    document.getElementById("lbl-uid").textContent = uid ? uid.slice(0, 15) + "..." : "No especificado";
+    document.getElementById("lbl-email").textContent = email || "No especificado";
+
+    async function cargarEstado() {
+      if (!uid) {
+        mostrarMensaje("Enlace incompleto: falta el identificador de usuario.", "bg-amber-950/40 text-amber-300 border border-amber-800");
+        document.getElementById("lbl-estado").textContent = "Error";
+        return;
+      }
+      try {
+        const snap = await get(ref(db, `usuarios_autorizados/${uid}`));
+        if (snap.exists()) {
+          const data = snap.val();
+          if (data.email) document.getElementById("lbl-email").textContent = data.email;
+          document.getElementById("lbl-estado").textContent = (data.estado || "pendiente").toUpperCase();
+        } else {
+          document.getElementById("lbl-estado").textContent = "NO ENCONTRADO";
+        }
+
+        if (action === "autorizar" || action === "rechazar") {
+          await resolverSolicitud(action === "autorizar" ? "autorizada" : "no_autorizada");
+        }
+      } catch (e) {
+        mostrarMensaje("Error al conectar: " + e.message, "bg-rose-950/40 text-rose-300 border border-rose-800");
+      }
+    }
+
+    window.resolverSolicitud = async function(nuevoEstado) {
+      if (!uid) return;
+      try {
+        await update(ref(db, `usuarios_autorizados/${uid}`), {
+          estado: nuevoEstado,
+          fechaRespuesta: Date.now(),
+          respondidoPor: "igartuapalermo@gmail.com"
+        });
+        document.getElementById("lbl-estado").textContent = nuevoEstado.toUpperCase();
+        if (nuevoEstado === "autorizada") {
+          document.getElementById("lbl-estado").className = "font-bold text-emerald-400";
+          mostrarMensaje("✅ ¡CUENTA AUTORIZADA EXITOSAMENTE! El usuario ya puede iniciar sesión.", "bg-emerald-950/50 text-emerald-300 border border-emerald-600");
+        } else {
+          document.getElementById("lbl-estado").className = "font-bold text-rose-400";
+          mostrarMensaje("❌ CUENTA NO AUTORIZADA. Al intentar ingresar verá 'Cuenta no autorizada'.", "bg-rose-950/50 text-rose-300 border border-rose-600");
+        }
+      } catch (err) {
+        mostrarMensaje("Error al actualizar estado: " + err.message, "bg-rose-950/40 text-rose-300 border border-rose-800");
+      }
+    };
+
+    function mostrarMensaje(texto, clases) {
+      const el = document.getElementById("resultado-accion");
+      el.className = `p-4 rounded-xl text-center font-bold text-sm ${clases}`;
+      el.textContent = texto;
+      el.classList.remove("hidden");
+    }
+
+    cargarEstado();
+  </script>
+</body>
+</html>
