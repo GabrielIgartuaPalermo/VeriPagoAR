@@ -23,18 +23,56 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
       50% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
     }
+    /* Animación de botones */
+    button { transition: transform 0.1s ease, filter 0.15s ease; cursor: pointer; }
+    button:active { transform: scale(0.96); filter: brightness(0.9); }
   </style>
 
   <!-- PANTALLA DE AUTENTICACIÓN -->
   <div id="auth-screen" class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-4">
     <div class="w-full max-w-sm bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-4">
       <h1 class="text-2xl font-black text-white text-center">VeriPago<span class="text-emerald-400">AR</span></h1>
-      <div id="auth-alert" class="hidden text-xs p-3 rounded-lg bg-rose-950/30 text-rose-300 border border-rose-900"></div>
-      <form onsubmit="event.preventDefault();" class="space-y-3">
-        <input type="email" id="login-email" placeholder="Correo" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-        <input type="password" id="login-password" placeholder="Contraseña" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-        <button id="btn-login" onclick="ejecutarLogin()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-lg">Iniciar Sesión</button>
-      </form>
+      <div id="auth-alert" class="hidden text-xs p-3 rounded-lg bg-rose-950/30 text-rose-300 border border-rose-900 text-center"></div>
+      
+      <!-- Formulario Login -->
+      <div id="login-container" class="space-y-3">
+        <form onsubmit="event.preventDefault();" class="space-y-3">
+          <input type="email" id="login-email" placeholder="Correo" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500" />
+          <input type="password" id="login-password" placeholder="Contraseña" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500" />
+          <button id="btn-login" onclick="ejecutarLogin()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-lg shadow-lg">Iniciar Sesión</button>
+        </form>
+        <div class="text-center pt-2">
+          <button onclick="mostrarSubPantalla('register')" class="text-xs text-emerald-400 hover:underline">¿No tienes cuenta? Crear una ahora</button>
+        </div>
+      </div>
+
+      <!-- Formulario Registro -->
+      <div id="register-container" class="hidden space-y-3">
+        <form onsubmit="event.preventDefault();" class="space-y-3">
+          <input type="text" id="reg-nombre" placeholder="Nombre y Apellido" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500" />
+          <input type="email" id="reg-email" placeholder="Correo electrónico" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500" />
+          <input type="password" id="reg-password" placeholder="Contraseña (mín. 6 caracteres)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500" />
+          <input type="password" id="reg-password-confirm" placeholder="Confirmar Contraseña" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500" />
+          <button id="btn-reg-submit" onclick="registrarUsuarioYSolicitarAutorizacion()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-lg shadow-lg">Registrarme y Solicitar Autorización</button>
+        </form>
+        <div class="text-center pt-2">
+          <button onclick="mostrarSubPantalla('login')" class="text-xs text-slate-400 hover:underline">Volver al Inicio de Sesión</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANTALLA DE VERIFICACIÓN / ESPERA -->
+  <div id="verify-screen" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-6 text-center">
+      <div class="text-5xl">✉️</div>
+      <h2 class="text-xl font-bold text-emerald-400">Estado de tu Cuenta</h2>
+      <p id="verify-email-display" class="text-sm text-slate-200 font-mono bg-slate-950 p-2 rounded-lg break-all"></p>
+      <div id="verify-alert" class="text-sm p-4 rounded-xl bg-slate-950 border border-slate-800 text-slate-300"></div>
+      <div class="space-y-3 pt-4">
+        <button onclick="auth.currentUser.reload().then(() => verificarAccesoYEstadoCuenta())" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl">Actualizar Estado</button>
+        <button onclick="auth.signOut()" class="w-full bg-slate-800 text-slate-400 font-bold py-2 rounded-xl">Cerrar Sesión</button>
+      </div>
     </div>
   </div>
 
