@@ -20,29 +20,45 @@
 
     <div id="resultado-accion" class="hidden p-4 rounded-xl text-center font-bold text-sm"></div>
 
-    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 text-xs space-y-2">
-      <p class="text-slate-400">Detalles de la solicitud:</p>
-      <div class="flex justify-between"><span class="text-slate-400">ID:</span><span id="lbl-uid" class="font-mono text-slate-200">---</span></div>
-      <div class="flex justify-between"><span class="text-slate-400">Correo:</span><span id="lbl-email" class="font-semibold text-white">---</span></div>
-      <div class="flex justify-between"><span class="text-slate-400">Estado:</span><span id="lbl-estado" class="font-bold text-emerald-400">Cargando...</span></div>
+    <!-- Login rápido de Administrador si no está logueado -->
+    <div id="admin-login-box" class="hidden bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-3">
+      <p class="text-xs text-amber-300 font-semibold text-center">Iniciá sesión como Administrador para gestionar esta solicitud</p>
+      <input type="email" id="adm-email" value="igartuapalermo@gmail.com" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+      <input type="password" id="adm-pass" placeholder="Contraseña de administrador" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+      <button onclick="loginAdmin()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs py-2.5 rounded-xl">
+        Ingresar como Administrador
+      </button>
     </div>
 
-    <div class="flex gap-2 pt-2">
-      <button onclick="resolverSolicitud('autorizada')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs py-3 rounded-xl">
-        ✅ Autorizar
-      </button>
-      <button onclick="resolverSolicitud('no_autorizada')" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-black text-xs py-3 rounded-xl">
-        ❌ No Autorizar
-      </button>
+    <!-- Panel de decisión -->
+    <div id="panel-solicitud" class="hidden space-y-4">
+      <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 text-xs space-y-2">
+        <p class="text-slate-400">Detalles de la solicitud:</p>
+        <div class="flex justify-between"><span class="text-slate-400">Nombre:</span><span id="lbl-nombre" class="font-semibold text-slate-200">---</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">ID:</span><span id="lbl-uid" class="font-mono text-slate-200">---</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Correo:</span><span id="lbl-email" class="font-semibold text-white">---</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Estado:</span><span id="lbl-estado" class="font-bold text-emerald-400">Cargando...</span></div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button onclick="resolverSolicitud('autorizada')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs py-3 rounded-xl">
+          ✅ Autorizar
+        </button>
+        <button onclick="resolverSolicitud('no_autorizada')" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-black text-xs py-3 rounded-xl">
+          ❌ No Autorizar
+        </button>
+      </div>
     </div>
 
     <div class="text-center pt-2 border-t border-slate-800">
-      <p class="text-[11px] text-slate-500">Admin: igartuapalermo@gmail.com</p>
+      <p class="text-[11px] text-slate-500">Admin autorizado: igartuapalermo@gmail.com</p>
     </div>
   </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyALzp4wrCvJl6-ckbE-R5ZQDldaXGXrJ1k",
@@ -55,8 +71,10 @@
       measurementId: "G-4C1K9ZFT6Z"
     };
 
+    const ADMIN_EMAIL = "igartuapalermo@gmail.com";
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
+    const auth = getAuth(app);
 
     const params = new URLSearchParams(window.location.search);
     const uid = params.get("uid");
@@ -65,6 +83,36 @@
 
     document.getElementById("lbl-uid").textContent = uid ? uid.slice(0, 15) + "..." : "No especificado";
     document.getElementById("lbl-email").textContent = email || "No especificado";
+
+    window.loginAdmin = async function () {
+      const em = document.getElementById("adm-email").value.trim().toLowerCase();
+      const pw = document.getElementById("adm-pass").value;
+      if (em !== ADMIN_EMAIL) {
+        mostrarMensaje("Acceso denegado: solo el administrador puede ingresar acá.", "bg-rose-950/40 text-rose-300 border border-rose-800");
+        return;
+      }
+      try {
+        await signInWithEmailAndPassword(auth, em, pw);
+      } catch (e) {
+        mostrarMensaje("Credenciales de administrador incorrectas.", "bg-rose-950/40 text-rose-300 border border-rose-800");
+      }
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        document.getElementById("admin-login-box").classList.remove("hidden");
+        document.getElementById("panel-solicitud").classList.add("hidden");
+        return;
+      }
+      if ((user.email || "").toLowerCase() !== ADMIN_EMAIL) {
+        await signOut(auth);
+        mostrarMensaje("Esta cuenta no tiene permisos de administrador.", "bg-rose-950/40 text-rose-300 border border-rose-800");
+        return;
+      }
+      document.getElementById("admin-login-box").classList.add("hidden");
+      document.getElementById("panel-solicitud").classList.remove("hidden");
+      await cargarEstado();
+    });
 
     async function cargarEstado() {
       if (!uid) {
@@ -77,6 +125,7 @@
         if (snap.exists()) {
           const data = snap.val();
           if (data.email) document.getElementById("lbl-email").textContent = data.email;
+          if (data.nombre) document.getElementById("lbl-nombre").textContent = data.nombre;
           document.getElementById("lbl-estado").textContent = (data.estado || "pendiente").toUpperCase();
         } else {
           document.getElementById("lbl-estado").textContent = "NO ENCONTRADO";
@@ -96,7 +145,7 @@
         await update(ref(db, `usuarios_autorizados/${uid}`), {
           estado: nuevoEstado,
           fechaRespuesta: Date.now(),
-          respondidoPor: "igartuapalermo@gmail.com"
+          respondidoPor: ADMIN_EMAIL
         });
         document.getElementById("lbl-estado").textContent = nuevoEstado.toUpperCase();
         if (nuevoEstado === "autorizada") {
@@ -104,7 +153,7 @@
           mostrarMensaje("✅ ¡CUENTA AUTORIZADA EXITOSAMENTE! El usuario ya puede iniciar sesión.", "bg-emerald-950/50 text-emerald-300 border border-emerald-600");
         } else {
           document.getElementById("lbl-estado").className = "font-bold text-rose-400";
-          mostrarMensaje("❌ CUENTA NO AUTORIZADA. Al intentar ingresar verá 'Cuenta no autorizada'.", "bg-rose-950/50 text-rose-300 border border-rose-600");
+          mostrarMensaje("❌ CUENTA NO AUTORIZADA. Al intentar ingresar verá 'Esta cuenta no fue autorizada'.", "bg-rose-950/50 text-rose-300 border border-rose-600");
         }
       } catch (err) {
         mostrarMensaje("Error al actualizar estado: " + err.message, "bg-rose-950/40 text-rose-300 border border-rose-800");
@@ -117,8 +166,6 @@
       el.textContent = texto;
       el.classList.remove("hidden");
     }
-
-    cargarEstado();
   </script>
 </body>
 </html>

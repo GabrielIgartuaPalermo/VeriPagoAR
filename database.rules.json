@@ -1,0 +1,23 @@
+{
+  "rules": {
+    "usuarios_por_correo": {
+      "$emailKey": {
+        ".read": true,
+        ".write": "auth != null && newData.child('uid').val() === auth.uid"
+      }
+    },
+    "usuarios_autorizados": {
+      ".read": "auth != null && auth.token.email === 'igartuapalermo@gmail.com'",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.email === 'igartuapalermo@gmail.com')",
+        ".write": "(auth != null && auth.token.email === 'igartuapalermo@gmail.com') || (auth != null && auth.uid === $uid && !data.exists() && newData.child('estado').val() === 'pendiente')"
+      }
+    },
+    "veripago": {
+      "$codigoComercio": {
+        ".read": "auth != null && auth.token.email_verified === true && root.child('usuarios_autorizados').child(auth.uid).child('estado').val() === 'autorizada'",
+        ".write": "auth != null && auth.token.email_verified === true && root.child('usuarios_autorizados').child(auth.uid).child('estado').val() === 'autorizada'"
+      }
+    }
+  }
+}

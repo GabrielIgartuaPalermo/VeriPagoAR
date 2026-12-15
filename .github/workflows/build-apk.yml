@@ -28,14 +28,23 @@ jobs:
           npm install
           npx cap sync android
 
-      - name: Compilar APK Debug
+      - name: Decodificar Keystore de Firma Permanente
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > $RUNNER_TEMP/veripagoar.jks
+
+      - name: Compilar APK Firmado Actualizable
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/veripagoar.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
 
       - name: Subir APK generado
         uses: actions/upload-artifact@v4
         with:
           name: VeriPagoAR-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk

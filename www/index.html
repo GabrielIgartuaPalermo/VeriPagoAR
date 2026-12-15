@@ -4,13 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>VeriPagoAR - Anti-Fraude y Caja en Vivo</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Tesseract.js para OCR -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <!-- PDF.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <!-- Html5-Qrcode para Escáner Integrado -->
   <script src="https://unpkg.com/html5-qrcode"></script>
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -23,67 +19,96 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
       50% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
     }
-    /* Animación de botones */
     button { transition: transform 0.1s ease, filter 0.15s ease; cursor: pointer; }
     button:active { transform: scale(0.96); filter: brightness(0.9); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
   </style>
+</head>
+<body class="min-h-screen flex flex-col">
 
-  <!-- PANTALLA DE AUTENTICACIÓN -->
-  <div id="auth-screen" class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-4">
-      <h1 class="text-2xl font-black text-white text-center">VeriPago<span class="text-emerald-400">AR</span></h1>
-      <div id="auth-alert" class="hidden text-xs p-3 rounded-lg bg-rose-950/30 text-rose-300 border border-rose-900 text-center"></div>
-      
+  <!-- PANTALLA DE AUTENTICACIÓN (LOGIN / REGISTRO) -->
+  <div id="auth-screen" class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-sm bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-4 shadow-2xl">
+      <div class="text-center">
+        <h1 class="text-2xl font-black text-white">VeriPago<span class="text-emerald-400">AR</span></h1>
+        <p id="auth-subtitle" class="text-xs text-slate-400 mt-1">Ingresá a tu cuenta verificada</p>
+      </div>
+
+      <div id="auth-alert" class="hidden text-xs p-3 rounded-xl text-center font-semibold"></div>
+
       <!-- Formulario Login -->
       <div id="login-container" class="space-y-3">
-        <form onsubmit="event.preventDefault();" class="space-y-3">
-          <input type="email" id="login-email" placeholder="Correo" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500" />
-          <input type="password" id="login-password" placeholder="Contraseña" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500" />
-          <button id="btn-login" onclick="ejecutarLogin()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-lg shadow-lg">Iniciar Sesión</button>
+        <form onsubmit="event.preventDefault(); ejecutarLogin();" class="space-y-3">
+          <input type="email" id="login-email" required autocomplete="email" placeholder="Correo electrónico" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
+          <input type="password" id="login-password" required autocomplete="current-password" placeholder="Contraseña" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
+          <button type="submit" id="btn-login" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black py-2.5 rounded-lg shadow-lg text-sm">
+            Iniciar Sesión
+          </button>
         </form>
         <div class="text-center pt-2">
-          <button onclick="mostrarSubPantalla('register')" class="text-xs text-emerald-400 hover:underline">¿No tienes cuenta? Crear una ahora</button>
+          <button type="button" onclick="mostrarSubPantalla('register')" class="text-xs text-emerald-400 hover:underline">
+            ¿No tenés cuenta? Crear una ahora
+          </button>
         </div>
       </div>
 
       <!-- Formulario Registro -->
       <div id="register-container" class="hidden space-y-3">
-        <form onsubmit="event.preventDefault();" class="space-y-3">
-          <input type="text" id="reg-nombre" placeholder="Nombre y Apellido" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500" />
-          <input type="email" id="reg-email" placeholder="Correo electrónico" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500" />
-          <input type="password" id="reg-password" placeholder="Contraseña (mín. 6 caracteres)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500" />
-          <input type="password" id="reg-password-confirm" placeholder="Confirmar Contraseña" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500" />
-          <button id="btn-reg-submit" onclick="registrarUsuarioYSolicitarAutorizacion()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-lg shadow-lg">Registrarme y Solicitar Autorización</button>
+        <form onsubmit="event.preventDefault(); registrarUsuarioYSolicitarAutorizacion();" class="space-y-3">
+          <input type="text" id="reg-nombre" required placeholder="Nombre y Apellido" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
+          <input type="email" id="reg-email" required autocomplete="email" placeholder="Correo electrónico" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
+          <input type="password" id="reg-password" required minlength="6" autocomplete="new-password" placeholder="Contraseña (mín. 6 caracteres)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
+          <input type="password" id="reg-password-confirm" required minlength="6" autocomplete="new-password" placeholder="Confirmar Contraseña" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
+          <button type="submit" id="btn-reg-submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black py-2.5 rounded-lg shadow-lg text-sm">
+            Registrarme y Solicitar Autorización
+          </button>
         </form>
         <div class="text-center pt-2">
-          <button onclick="mostrarSubPantalla('login')" class="text-xs text-slate-400 hover:underline">Volver al Inicio de Sesión</button>
+          <button type="button" onclick="mostrarSubPantalla('login')" class="text-xs text-slate-400 hover:underline">
+            Volver al Inicio de Sesión
+          </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- PANTALLA DE VERIFICACIÓN / ESPERA -->
-  <div id="verify-screen" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-6 text-center">
-      <div class="text-5xl">✉️</div>
-      <h2 class="text-xl font-bold text-emerald-400">Estado de tu Cuenta</h2>
-      <p id="verify-email-display" class="text-sm text-slate-200 font-mono bg-slate-950 p-2 rounded-lg break-all"></p>
-      <div id="verify-alert" class="text-sm p-4 rounded-xl bg-slate-950 border border-slate-800 text-slate-300"></div>
-      <div class="space-y-3 pt-4">
-        <button onclick="auth.currentUser.reload().then(() => verificarAccesoYEstadoCuenta())" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl">Actualizar Estado</button>
-        <button onclick="auth.signOut()" class="w-full bg-slate-800 text-slate-400 font-bold py-2 rounded-xl">Cerrar Sesión</button>
+  <!-- PANTALLA DE VERIFICACIÓN / ESPERA DE AUTORIZACIÓN -->
+  <div id="verify-screen" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-sm bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-5 text-center shadow-2xl">
+      <div id="verify-icon" class="text-5xl">⏳</div>
+      <div>
+        <h2 id="verify-title" class="text-xl font-black text-emerald-400">Cuenta Pendiente de Verificación</h2>
+        <p class="text-xs text-slate-400 mt-1">Tu solicitud fue registrada correctamente</p>
+      </div>
+
+      <p id="verify-email-display" class="text-xs text-slate-200 font-mono bg-slate-950 p-2.5 rounded-lg border border-slate-800 break-all">---</p>
+
+      <div id="verify-alert" class="text-xs p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 leading-relaxed">
+        Esta cuenta aún no ha sido verificada. Revisá tu bandeja de entrada para confirmar tu correo y aguardá la autorización del administrador.
+      </div>
+
+      <div class="space-y-2.5 pt-2">
+        <button type="button" id="btn-check-status" onclick="comprobarEstadoManual()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs py-3 rounded-xl">
+          🔄 Ya verifiqué / Actualizar Estado
+        </button>
+        <button type="button" id="btn-resend-email" onclick="reenviarCorreoVerificacion()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs py-2.5 rounded-xl border border-slate-700">
+          ✉️ Reenviar correo de verificación
+        </button>
+        <a id="btn-notificar-admin" href="#" target="_blank" class="hidden block w-full bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/50 text-indigo-300 font-semibold text-xs py-2.5 rounded-xl">
+          📩 Notificar solicitud al Administrador
+        </a>
+        <button type="button" onclick="cerrarSesion()" class="w-full bg-slate-950 hover:bg-slate-800 text-slate-400 font-bold text-xs py-2.5 rounded-xl border border-slate-800">
+          ← Volver al Inicio de Sesión
+        </button>
       </div>
     </div>
   </div>
 
   <!-- MODAL ESCÁNER QR -->
-  <div id="scanner-modal" class="hidden fixed inset-0 z-50 bg-black flex flex-col items-center justify-center">
-    <div id="reader" class="w-full h-64"></div>
-    <button onclick="cerrarScanner()" class="mt-4 bg-slate-800 text-white px-6 py-2 rounded-lg">Cerrar</button>
+  <div id="scanner-modal" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4">
+    <div id="reader" class="w-full max-w-sm rounded-xl overflow-hidden"></div>
+    <button type="button" onclick="cerrarScanner()" class="mt-4 bg-slate-800 text-white px-6 py-2.5 rounded-xl font-bold text-xs">Cerrar Escáner</button>
   </div>
-
-</head>
-<body class="min-h-screen flex flex-col">
 
   <!-- HEADER -->
   <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
@@ -94,36 +119,36 @@
         <p id="headerSub" class="text-[11px] text-slate-400">Sin vincular a comercio</p>
       </div>
     </div>
-    <button onclick="abrirModalConfig()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg font-medium">
-      ⚙️ Comercio
-    </button>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="abrirModalConfig()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg font-medium">
+        ⚙️ Comercio
+      </button>
+      <button type="button" onclick="cerrarSesion()" title="Cerrar Sesión" class="text-xs bg-rose-950/50 hover:bg-rose-900/60 border border-rose-800/60 text-rose-300 px-2.5 py-1.5 rounded-lg font-medium">
+        Salir
+      </button>
+    </div>
   </header>
 
   <!-- NAVEGACIÓN -->
   <nav class="grid grid-cols-3 bg-slate-900/80 border-b border-slate-800 text-xs text-slate-400">
-    <button id="btnTabEscaner" onclick="cambiarTab('escaner')" class="py-3 tab-active">🔍 Escáner Forense</button>
-    <button id="btnTabEnVivo" onclick="cambiarTab('envivo')" class="py-3">📡 Cobros en Vivo</button>
-    <button id="btnTabCaja" onclick="cambiarTab('caja')" class="py-3">📊 Cierre Caja</button>
+    <button type="button" id="btnTabEscaner" onclick="cambiarTab('escaner')" class="py-3 tab-active">🔍 Escáner Forense</button>
+    <button type="button" id="btnTabEnVivo" onclick="cambiarTab('envivo')" class="py-3">📡 Cobros en Vivo</button>
+    <button type="button" id="btnTabCaja" onclick="cambiarTab('caja')" class="py-3">📊 Cierre Caja</button>
   </nav>
 
   <!-- CONTENIDO PRINCIPAL -->
   <main class="flex-1 p-4 max-w-lg mx-auto w-full space-y-4">
 
-    <!-- ALERTA GIGANTE DE COBRO EN VIVO (POPUP SUPERIOR) -->
+    <!-- ALERTA GIGANTE DE COBRO EN VIVO -->
     <div id="alertaCobroVivo" class="hidden bg-emerald-950 border-2 border-emerald-400 rounded-2xl p-4 pulse-green">
-      <div class="flex justify-between items-start">
-        <div>
+      <div class="flex justify-between items-start gap-2">
+        <div class="flex-1">
           <span class="text-[10px] uppercase tracking-wider bg-emerald-500 text-slate-950 font-black px-2 py-0.5 rounded">✅ Acreditación Confirmada</span>
           <h2 id="vivoMonto" class="text-3xl font-black text-white mt-1">$ 0</h2>
           <p id="vivoDetalle" class="text-xs text-emerald-200 mt-0.5">De: ---</p>
           <p id="vivoApp" class="text-[11px] text-emerald-400/80 mt-0.5">Vía ---</p>
-
-      <button onclick="iniciarScanner()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl border border-slate-700">
-        📱 Escanear Código QR
-      </button>
-
         </div>
-        <button onclick="document.getElementById('alertaCobroVivo').classList.add('hidden')" class="text-emerald-300 text-lg font-bold px-2">✕</button>
+        <button type="button" onclick="document.getElementById('alertaCobroVivo').classList.add('hidden')" class="text-emerald-300 text-lg font-bold px-2">✕</button>
       </div>
     </div>
 
@@ -143,6 +168,10 @@
             <input type="file" accept="image/*,application/pdf" class="hidden" onchange="procesarArchivo(event)" />
           </label>
         </div>
+
+        <button type="button" onclick="iniciarScanner()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs py-2.5 rounded-xl border border-slate-700">
+          📱 Escanear Código QR
+        </button>
       </div>
 
       <!-- PROGRESO DEL ANÁLISIS -->
@@ -164,7 +193,6 @@
         </div>
         <h3 id="resTitulo" class="text-lg font-extrabold leading-snug">---</h3>
 
-        <!-- DATOS EXTRAÍDOS -->
         <div class="bg-slate-950/70 rounded-xl p-3 space-y-1.5 text-xs border border-slate-800/80">
           <div class="flex justify-between"><span class="text-slate-400">Monto detectado:</span><span id="detMonto" class="font-bold text-white">---</span></div>
           <div class="flex justify-between"><span class="text-slate-400">ID Operación / COELSA:</span><span id="detOpId" class="font-mono text-slate-200">---</span></div>
@@ -172,25 +200,23 @@
           <div class="flex justify-between"><span class="text-slate-400">Origen archivo:</span><span id="detSoftware" class="text-slate-300">---</span></div>
         </div>
 
-        <!-- LISTA DE HALLAZGOS FORENSES -->
         <div class="space-y-1.5">
           <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Auditoría Técnica:</p>
           <ul id="listaHallazgos" class="space-y-1 text-xs"></ul>
         </div>
 
-        <!-- PREVIEW ELA (MAPA DE CALOR DE EDICIÓN) -->
         <div id="boxEla" class="hidden pt-2 border-t border-slate-800/80 space-y-1">
           <p class="text-[11px] text-slate-400">Mapa Forense ELA (zonas brillantes indican texto pegado o editado):</p>
           <canvas id="canvasEla" class="w-full max-h-48 object-contain rounded-lg bg-black border border-slate-800"></canvas>
         </div>
 
-        <button id="btnAprobarManual" onclick="registrarPagoEnCaja()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs py-3 rounded-xl">
+        <button type="button" id="btnAprobarManual" onclick="registrarPagoEnCaja()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs py-3 rounded-xl">
           ✅ Confirmar y Sumar a Caja
         </button>
       </div>
     </section>
 
-    <!-- TAB 2: COBROS EN VIVO (PUENTE DUEÑO -> EMPLEADO) -->
+    <!-- TAB 2: COBROS EN VIVO -->
     <section id="tabEnVivo" class="hidden space-y-4">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
@@ -201,10 +227,10 @@
           Si este teléfono es el del <b>Dueño</b>, activá el permiso de lectura de cobros para reenviar automáticamente al mostrador cada transferencia recibida en Mercado Pago, MODO, Cuenta DNI o Bancos (sin mostrar tu saldo).
         </p>
         <div class="flex gap-2">
-          <button onclick="activarModoDueno()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl">
+          <button type="button" onclick="activarModoDueno()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl">
             📲 Activar en Teléfono Dueño
           </button>
-          <button onclick="simularCobroPrueba()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs py-2.5 px-3 rounded-xl">
+          <button type="button" onclick="simularCobroPrueba()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs py-2.5 px-3 rounded-xl">
             Probar alerta
           </button>
         </div>
@@ -228,7 +254,7 @@
 
       <div class="flex justify-between items-center">
         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Historial del turno</h3>
-        <button onclick="limpiarCajaHoy()" class="text-[11px] text-rose-400 hover:underline">Reiniciar turno</button>
+        <button type="button" onclick="limpiarCajaHoy()" class="text-[11px] text-rose-400 hover:underline">Reiniciar turno</button>
       </div>
       <div id="listaHistorialCaja" class="space-y-2"></div>
     </section>
@@ -259,19 +285,26 @@
       </div>
 
       <div class="flex gap-2 pt-2">
-        <button onclick="cerrarModalConfig()" class="flex-1 bg-slate-800 text-slate-300 text-xs font-bold py-2.5 rounded-xl">Cancelar</button>
-        <button onclick="guardarConfig()" class="flex-1 bg-emerald-600 text-slate-950 text-xs font-black py-2.5 rounded-xl">Guardar Datos</button>
+        <button type="button" onclick="cerrarModalConfig()" class="flex-1 bg-slate-800 text-slate-300 text-xs font-bold py-2.5 rounded-xl">Cancelar</button>
+        <button type="button" onclick="guardarConfig()" class="flex-1 bg-emerald-600 text-slate-950 text-xs font-black py-2.5 rounded-xl">Guardar Datos</button>
       </div>
     </div>
   </div>
 
-  <!-- FIREBASE + LÓGICA FORENSE -->
+  <!-- FIREBASE + LÓGICA DE AUTENTICACIÓN Y FORENSE -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, push, set, get, onChildAdded, query, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getDatabase, ref, push, set, get, onValue, onChildAdded, query, limitToLast, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      sendEmailVerification,
+      updateProfile,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-    // Usamos tu proyecto Firebase ya activo
     const firebaseConfig = {
       apiKey: "AIzaSyALzp4wrCvJl6-ckbE-R5ZQDldaXGXrJ1k",
       authDomain: "veripagoar-app.firebaseapp.com",
@@ -282,17 +315,394 @@
       appId: "1:981801371828:web:1d2feaebe5b73ca665afe1",
       measurementId: "G-4C1K9ZFT6Z"
     };
+
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const auth = getAuth(app);
 
+    const ADMIN_EMAIL = "igartuapalermo@gmail.com";
+    const URL_PANEL_AUTORIZAR = "https://veripagoar-app.web.app/autorizar.html";
+
     let configComercio = JSON.parse(localStorage.getItem('veripago_cfg') || '{"codigo":"DEMO-LOCAL","titular":"","alias":"","cbu":""}');
     let ultimoAnalisis = null;
     let historialCaja = JSON.parse(localStorage.getItem('veripago_caja') || '[]');
-    let listenerActivo = false;
+    let appInicializada = false;
+    let enProcesoAuth = false;
+    let unsubscribeEstadoUsuario = null;
+    let refCobrosActiva = null;
 
-    // Inicialización UI
-    function init() {
+    function showAlert(id, mensaje, tipo = "error") {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove(
+        "hidden",
+        "bg-rose-950/50", "text-rose-300", "border-rose-800",
+        "bg-amber-950/50", "text-amber-300", "border-amber-800",
+        "bg-emerald-950/50", "text-emerald-300", "border-emerald-800",
+        "bg-slate-950", "text-slate-300", "border-slate-800"
+      );
+      el.classList.add("border");
+      if (tipo === "error") {
+        el.classList.add("bg-rose-950/50", "text-rose-300", "border-rose-800");
+      } else if (tipo === "warn") {
+        el.classList.add("bg-amber-950/50", "text-amber-300", "border-amber-800");
+      } else if (tipo === "success") {
+        el.classList.add("bg-emerald-950/50", "text-emerald-300", "border-emerald-800");
+      } else {
+        el.classList.add("bg-slate-950", "text-slate-300", "border-slate-800");
+      }
+      el.textContent = mensaje;
+    }
+
+    function hideAlert(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add("hidden");
+    }
+
+    window.mostrarSubPantalla = (sub) => {
+      hideAlert("auth-alert");
+      const isReg = sub === "register";
+      document.getElementById("login-container").classList.toggle("hidden", isReg);
+      document.getElementById("register-container").classList.toggle("hidden", !isReg);
+      document.getElementById("auth-subtitle").textContent = isReg
+        ? "Creá tu cuenta y solicitá autorización"
+        : "Ingresá a tu cuenta verificada";
+    };
+
+    function mostrarPantalla(pantalla) {
+      const authScreen = document.getElementById("auth-screen");
+      const verifyScreen = document.getElementById("verify-screen");
+
+      if (pantalla === "auth") {
+        authScreen.classList.remove("hidden");
+        verifyScreen.classList.add("hidden");
+      } else if (pantalla === "verify") {
+        authScreen.classList.add("hidden");
+        verifyScreen.classList.remove("hidden");
+      } else if (pantalla === "app") {
+        authScreen.classList.add("hidden");
+        verifyScreen.classList.add("hidden");
+        if (!appInicializada) {
+          appInicializada = true;
+          initApp();
+        }
+      }
+    }
+
+    function traducirErrorAuth(code) {
+      switch (code) {
+        case "auth/user-not-found":
+          return "Esta cuenta no existe.";
+        case "auth/wrong-password":
+          return "Credenciales incorrectas.";
+        case "auth/invalid-credential":
+          return "Credenciales incorrectas o cuenta inexistente.";
+        case "auth/invalid-email":
+          return "El formato del correo electrónico no es válido.";
+        case "auth/email-already-in-use":
+          return "Este correo ya está registrado. Iniciá sesión.";
+        case "auth/weak-password":
+          return "La contraseña debe tener al menos 6 caracteres.";
+        case "auth/too-many-requests":
+          return "Demasiados intentos fallidos. Esperá unos minutos e intentá de nuevo.";
+        case "auth/network-request-failed":
+          return "Sin conexión a internet. Verificá tu red.";
+        default:
+          return "Error de autenticación (" + (code || "desconocido") + ").";
+      }
+    }
+
+    window.registrarUsuarioYSolicitarAutorizacion = async function () {
+      const nombre = document.getElementById("reg-nombre").value.trim();
+      const email = document.getElementById("reg-email").value.trim().toLowerCase();
+      const password = document.getElementById("reg-password").value;
+      const passwordConfirm = document.getElementById("reg-password-confirm").value;
+      const btn = document.getElementById("btn-reg-submit");
+
+      hideAlert("auth-alert");
+
+      if (!nombre) {
+        showAlert("auth-alert", "Por favor, ingresá tu nombre y apellido.", "error");
+        return;
+      }
+      if (!email) {
+        showAlert("auth-alert", "Por favor, ingresá un correo electrónico.", "error");
+        return;
+      }
+      if (password.length < 6) {
+        showAlert("auth-alert", "La contraseña debe tener al menos 6 caracteres.", "error");
+        return;
+      }
+      if (password !== passwordConfirm) {
+        showAlert("auth-alert", "Las contraseñas no coinciden.", "error");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Creando cuenta...";
+      enProcesoAuth = true;
+
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        const user = cred.user;
+
+        await updateProfile(user, { displayName: nombre });
+
+        const emailKey = email.replace(/\./g, "_");
+        await set(ref(db, `usuarios_por_correo/${emailKey}`), {
+          uid: user.uid,
+          email: email
+        });
+
+        await set(ref(db, `usuarios_autorizados/${user.uid}`), {
+          uid: user.uid,
+          email: email,
+          nombre: nombre,
+          estado: "pendiente",
+          emailVerificado: false,
+          fechaRegistro: Date.now()
+        });
+
+        try {
+          await sendEmailVerification(user);
+        } catch (mailErr) {
+          console.warn("No se pudo enviar email de verificación automáticamente:", mailErr);
+        }
+
+        configurarBotonAvisoAdmin(user.uid, email, nombre);
+
+        document.getElementById("verify-email-display").textContent = email;
+        document.getElementById("verify-icon").textContent = "✉️";
+        document.getElementById("verify-title").textContent = "Cuenta Pendiente de Verificación";
+        document.getElementById("verify-title").className = "text-xl font-black text-amber-400";
+        showAlert(
+          "verify-alert",
+          "¡Registro exitoso! Esta cuenta aún no ha sido verificada. Revisá tu correo para confirmar tu email y aguardá la autorización del administrador.",
+          "warn"
+        );
+        mostrarPantalla("verify");
+        suscribirEstadoCuentaTiempoReal(user);
+
+      } catch (err) {
+        showAlert("auth-alert", traducirErrorAuth(err.code), "error");
+      } finally {
+        enProcesoAuth = false;
+        btn.disabled = false;
+        btn.textContent = "Registrarme y Solicitar Autorización";
+      }
+    };
+
+    window.ejecutarLogin = async function () {
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
+      const password = document.getElementById("login-password").value;
+      const btn = document.getElementById("btn-login");
+
+      hideAlert("auth-alert");
+
+      if (!email || !password) {
+        showAlert("auth-alert", "Completá correo y contraseña.", "error");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Verificando...";
+      enProcesoAuth = true;
+
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        await evaluarAccesoUsuario(cred.user, true);
+      } catch (err) {
+        if (err.code === "auth/invalid-credential") {
+          try {
+            const emailKey = email.replace(/\./g, "_");
+            const existeSnap = await get(ref(db, `usuarios_por_correo/${emailKey}`));
+            if (!existeSnap.exists()) {
+              showAlert("auth-alert", "Esta cuenta no existe.", "error");
+            } else {
+              showAlert("auth-alert", "Credenciales incorrectas.", "error");
+            }
+          } catch (_) {
+            showAlert("auth-alert", "Credenciales incorrectas.", "error");
+          }
+        } else {
+          showAlert("auth-alert", traducirErrorAuth(err.code), "error");
+        }
+      } finally {
+        enProcesoAuth = false;
+        btn.disabled = false;
+        btn.textContent = "Iniciar Sesión";
+      }
+    };
+
+    async function evaluarAccesoUsuario(user, desdeLoginManual = false) {
+      if (!user) {
+        mostrarPantalla("auth");
+        return;
+      }
+
+      try {
+        await user.reload();
+        const uid = user.uid;
+        const email = user.email || "";
+        const regRef = ref(db, `usuarios_autorizados/${uid}`);
+        const snap = await get(regRef);
+
+        let estadoAdmin = "pendiente";
+        if (snap.exists()) {
+          estadoAdmin = snap.val().estado || "pendiente";
+        } else {
+          await set(regRef, {
+            uid,
+            email,
+            nombre: user.displayName || "",
+            estado: "pendiente",
+            emailVerificado: user.emailVerified,
+            fechaRegistro: Date.now()
+          });
+        }
+
+        if (user.emailVerified && snap.exists() && !snap.val().emailVerificado) {
+          await set(ref(db, `usuarios_autorizados/${uid}/emailVerificado`), true);
+        }
+
+        if (!user.emailVerified) {
+          configurarBotonAvisoAdmin(uid, email, user.displayName || "");
+          if (desdeLoginManual) {
+            await signOut(auth);
+            mostrarSubPantalla("login");
+            showAlert("auth-alert", "Esta cuenta aún no ha sido verificada. Revisá tu correo electrónico.", "warn");
+            mostrarPantalla("auth");
+            return;
+          }
+          document.getElementById("verify-email-display").textContent = email;
+          document.getElementById("verify-icon").textContent = "✉️";
+          document.getElementById("verify-title").textContent = "Correo No Verificado";
+          document.getElementById("verify-title").className = "text-xl font-black text-amber-400";
+          showAlert("verify-alert", "Esta cuenta aún no ha sido verificada. Hacé clic en el enlace que te enviamos por correo y luego tocá 'Actualizar Estado'.", "warn");
+          mostrarPantalla("verify");
+          return;
+        }
+
+        if (estadoAdmin === "autorizada") {
+          mostrarPantalla("app");
+          return;
+        }
+
+        if (estadoAdmin === "no_autorizada") {
+          await signOut(auth);
+          mostrarSubPantalla("login");
+          showAlert("auth-alert", "Esta cuenta no fue autorizada para acceder a la aplicación.", "error");
+          mostrarPantalla("auth");
+          return;
+        }
+
+        configurarBotonAvisoAdmin(uid, email, user.displayName || "");
+        if (desdeLoginManual) {
+          await signOut(auth);
+          mostrarSubPantalla("login");
+          showAlert("auth-alert", "Esta cuenta aún no ha sido verificada por el administrador.", "warn");
+          mostrarPantalla("auth");
+          return;
+        }
+
+        document.getElementById("verify-email-display").textContent = email;
+        document.getElementById("verify-icon").textContent = "⏳";
+        document.getElementById("verify-title").textContent = "Esperando Autorización";
+        document.getElementById("verify-title").className = "text-xl font-black text-amber-400";
+        showAlert("verify-alert", "Tu correo ya está verificado, pero esta cuenta aún no ha sido autorizada por el administrador.", "warn");
+        mostrarPantalla("verify");
+
+      } catch (err) {
+        console.error("Error evaluando acceso:", err);
+        showAlert("auth-alert", "No se pudo verificar el estado de la cuenta. Revisá tu conexión.", "error");
+        mostrarPantalla("auth");
+      }
+    }
+
+    function suscribirEstadoCuentaTiempoReal(user) {
+      if (unsubscribeEstadoUsuario) {
+        unsubscribeEstadoUsuario();
+        unsubscribeEstadoUsuario = null;
+      }
+      if (!user) return;
+      const estadoRef = ref(db, `usuarios_autorizados/${user.uid}/estado`);
+      unsubscribeEstadoUsuario = onValue(estadoRef, async (snap) => {
+        if (!snap.exists()) return;
+        const nuevoEstado = snap.val();
+        if (nuevoEstado === "autorizada" || nuevoEstado === "no_autorizada") {
+          await evaluarAccesoUsuario(user, false);
+        }
+      });
+    }
+
+    function configurarBotonAvisoAdmin(uid, email, nombre) {
+      const btnAdmin = document.getElementById("btn-notificar-admin");
+      if (!btnAdmin) return;
+      const linkAutorizar = `${URL_PANEL_AUTORIZAR}?uid=${encodeURIComponent(uid)}&email=${encodeURIComponent(email)}`;
+      const asunto = encodeURIComponent(`Solicitud de autorización VeriPagoAR - ${email}`);
+      const cuerpo = encodeURIComponent(
+        `Hola,\n\nSolicito autorización para usar VeriPagoAR.\n\nNombre: ${nombre || "No informado"}\nCorreo: ${email}\nUID: ${uid}\n\nPanel para autorizar o rechazar:\n${linkAutorizar}`
+      );
+      btnAdmin.href = `mailto:${ADMIN_EMAIL}?subject=${asunto}&body=${cuerpo}`;
+      btnAdmin.classList.remove("hidden");
+    }
+
+    window.comprobarEstadoManual = async function () {
+      const btn = document.getElementById("btn-check-status");
+      const user = auth.currentUser;
+      if (!user) {
+        mostrarPantalla("auth");
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "Comprobando...";
+      try {
+        await evaluarAccesoUsuario(user, false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔄 Ya verifiqué / Actualizar Estado";
+      }
+    };
+
+    window.reenviarCorreoVerificacion = async function () {
+      const btn = document.getElementById("btn-resend-email");
+      const user = auth.currentUser;
+      if (!user) return;
+      btn.disabled = true;
+      btn.textContent = "Enviando...";
+      try {
+        await sendEmailVerification(user);
+        showAlert("verify-alert", "✅ Correo de verificación reenviado. Revisá tu bandeja de entrada y spam.", "success");
+      } catch (err) {
+        showAlert("verify-alert", traducirErrorAuth(err.code), "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✉️ Reenviar correo de verificación";
+      }
+    };
+
+    window.cerrarSesion = async function () {
+      if (unsubscribeEstadoUsuario) {
+        unsubscribeEstadoUsuario();
+        unsubscribeEstadoUsuario = null;
+      }
+      await signOut(auth);
+      mostrarSubPantalla("login");
+      hideAlert("auth-alert");
+      mostrarPantalla("auth");
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (enProcesoAuth) return;
+      if (!user) {
+        mostrarPantalla("auth");
+        return;
+      }
+      suscribirEstadoCuentaTiempoReal(user);
+      await evaluarAccesoUsuario(user, false);
+    });
+
+    function initApp() {
       document.getElementById('cfgCodigo').value = configComercio.codigo || '';
       document.getElementById('cfgTitular').value = configComercio.titular || '';
       document.getElementById('cfgAlias').value = configComercio.alias || '';
@@ -303,7 +713,6 @@
       iniciarPuenteNativoAndroid();
     }
 
-    // Navegación
     window.cambiarTab = (tab) => {
       ['escaner', 'envivo', 'caja'].forEach(t => {
         document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
@@ -328,9 +737,6 @@
       suscribirCobrosEnVivo();
     };
 
-    // ==========================================
-    // 1. PUENTE NATIVO ANDROID (NOTIFICACIONES)
-    // ==========================================
     async function iniciarPuenteNativoAndroid() {
       const plugin = window.Capacitor?.Plugins?.NotificacionCobro;
       if (!plugin) return;
@@ -343,7 +749,6 @@
 
       plugin.addListener('cobroDetectado', async (data) => {
         const textoCompleto = `${data.titulo} ${data.texto}`;
-        // Filtrar solo notificaciones de dinero recibido / transferencia acreditada
         const esCobro = /(recibiste|te transfiri|transferencia recibida|pago recibido|acredit|ingres)/i.test(textoCompleto);
         if (!esCobro) return;
 
@@ -356,28 +761,11 @@
         const codigo = configComercio.codigo || 'DEMO-LOCAL';
         await push(ref(db, `veripago/${codigo}/cobros_vivo`), {
           monto: `$ ${monto}`,
-          detalle: data.texto.slice(0, 90),
+          detalle: (data.texto || '').slice(0, 90),
           app: appNombre,
           timestamp: Date.now()
         });
       });
-    }
-
-    // --- Validación de Correo (Agregada) ---
-    async function verificarAcceso() {
-        const user = auth.currentUser;
-        if (!user) {
-            document.getElementById('auth-screen').classList.remove('hidden');
-            return;
-        }
-        await user.reload();
-        if (!user.emailVerified) {
-            document.getElementById('auth-alert').textContent = "Por favor, verifica tu correo electrónico para continuar.";
-            document.getElementById('auth-alert').classList.remove('hidden');
-            // Opcional: mostrar pantalla de verificación aquí si quisieras mejorar la UI
-            return;
-        }
-        document.getElementById('auth-screen').classList.add('hidden');
     }
 
     window.activarModoDueno = async () => {
@@ -400,30 +788,48 @@
     };
 
     function suscribirCobrosEnVivo() {
+      if (refCobrosActiva) {
+        off(refCobrosActiva);
+      }
       const codigo = configComercio.codigo || 'DEMO-LOCAL';
       const listaEl = document.getElementById('listaCobrosVivo');
       listaEl.innerHTML = '';
-      const q = query(ref(db, `veripago/${codigo}/cobros_vivo`), limitToLast(15));
+      refCobrosActiva = query(ref(db, `veripago/${codigo}/cobros_vivo`), limitToLast(15));
       const inicio = Date.now() - 10000;
 
-      onChildAdded(q, (snap) => {
+      onChildAdded(refCobrosActiva, (snap) => {
         const val = snap.val();
         if (!val) return;
         const hora = new Date(val.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
 
         const item = document.createElement('div');
         item.className = 'bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between';
-        item.innerHTML = `
-          <div>
-            <p class="text-sm font-black text-emerald-400">${val.monto}</p>
-            <p class="text-xs text-slate-300">${val.detalle}</p>
-            <p class="text-[10px] text-slate-500">${val.app} • ${hora} hs</p>
-          </div>
-          <span class="text-xs bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded-lg font-bold">OK</span>
-        `;
+
+        const infoDiv = document.createElement('div');
+        const pMonto = document.createElement('p');
+        pMonto.className = 'text-sm font-black text-emerald-400';
+        pMonto.textContent = val.monto || '$ 0';
+
+        const pDet = document.createElement('p');
+        pDet.className = 'text-xs text-slate-300';
+        pDet.textContent = val.detalle || '';
+
+        const pMeta = document.createElement('p');
+        pMeta.className = 'text-[10px] text-slate-500';
+        pMeta.textContent = `${val.app || 'App'} • ${hora} hs`;
+
+        infoDiv.appendChild(pMonto);
+        infoDiv.appendChild(pDet);
+        infoDiv.appendChild(pMeta);
+
+        const badge = document.createElement('span');
+        badge.className = 'text-xs bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded-lg font-bold';
+        badge.textContent = 'OK';
+
+        item.appendChild(infoDiv);
+        item.appendChild(badge);
         listaEl.prepend(item);
 
-        // Si es reciente, mostrar alerta gigante + vibración
         if (val.timestamp >= inicio) {
           document.getElementById('vivoMonto').textContent = val.monto;
           document.getElementById('vivoDetalle').textContent = val.detalle;
@@ -434,9 +840,6 @@
       });
     }
 
-    // ==========================================
-    // 2. MOTOR FORENSE DE COMPROBANTES (OCR + ELA + PDF)
-    // ==========================================
     window.procesarArchivo = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -448,13 +851,12 @@
       actualizarProgreso('Iniciando inspección forense...', 15);
 
       const hallazgos = [];
-      let puntosRiesgo = 0; // 0 = limpio, >= 50 = alto riesgo
+      let puntosRiesgo = 0;
       let textoExtraido = '';
       let softwareOrigen = 'Imagen directa / Captura';
 
       try {
         if (file.type === 'application/pdf') {
-          // A) ANÁLISIS DE METADATOS Y TEXTO DE PDF
           actualizarProgreso('Analizando metadatos internos del PDF...', 40);
           const buffer = await file.arrayBuffer();
           const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
@@ -477,7 +879,6 @@
           }
           actualizarProgreso('Extrayendo campos del comprobante...', 85);
         } else {
-          // B) ANÁLISIS ELA (ERROR LEVEL ANALYSIS) + EXIF EN IMAGEN
           actualizarProgreso('Ejecutando análisis ELA de píxeles editados...', 30);
           const elaRes = await analizarELA(file);
           if (elaRes.anomaliaAlta) {
@@ -487,7 +888,6 @@
             hallazgos.push({ tipo: 'verde', msg: '✅ Compresión de imagen uniforme (sin parches evidentes).' });
           }
 
-          // C) OCR CON TESSERACT.JS
           actualizarProgreso('Leyendo texto con OCR en el dispositivo...', 55);
           const worker = await Tesseract.createWorker('spa');
           const ret = await worker.recognize(file);
@@ -496,18 +896,13 @@
           actualizarProgreso('Validando datos contra tu comercio...', 90);
         }
 
-        // ==========================================
-        // 3. EXTRACCIÓN Y REGLAS DE NEGOCIO
-        // ==========================================
         const datos = parsearComprobante(textoExtraido);
 
-        // Validar Monto
         if (!datos.monto) {
           puntosRiesgo += 30;
           hallazgos.push({ tipo: 'amarillo', msg: '⚠️ No se pudo leer un monto claro en el comprobante.' });
         }
 
-        // Validar Destino (CBU/CVU, Alias o Titular configurado)
         const textoNorm = textoExtraido.toLowerCase().replace(/\s+/g, ' ');
         const tieneConfig = configComercio.cbu || configComercio.alias || configComercio.titular;
         if (tieneConfig) {
@@ -525,7 +920,6 @@
           hallazgos.push({ tipo: 'amarillo', msg: 'ℹ️ Configurá tu CBU/Alias en "⚙️ Comercio" para validar automáticamente el destino.' });
         }
 
-        // Validar ID de Operación / COELSA y Anti-Duplicados en Firebase
         if (datos.opId) {
           const codigo = configComercio.codigo || 'DEMO-LOCAL';
           const opRef = ref(db, `veripago/${codigo}/operaciones_usadas/${datos.opId}`);
@@ -542,7 +936,6 @@
           hallazgos.push({ tipo: 'amarillo', msg: '⚠️ No se detectó número de operación / código COELSA legible.' });
         }
 
-        // Detectar palabras típicas de apps simuladoras
         if (/comprobante de prueba|simulador|sin validez|apk|demo/i.test(textoExtraido)) {
           puntosRiesgo += 100;
           hallazgos.push({ tipo: 'rojo', msg: '🚨 Texto asociado a simulador de transferencias detectado.' });
@@ -562,6 +955,8 @@
       } catch (err) {
         boxProg.classList.add('hidden');
         alert('Error al procesar el archivo: ' + err.message);
+      } finally {
+        e.target.value = '';
       }
     };
 
@@ -569,19 +964,16 @@
       const matchMonto = texto.match(/\$\s?([\d]{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)/);
       const monto = matchMonto ? matchMonto[1] : null;
 
-      // Buscar ID de operación largo (10 a 22 dígitos o alfanumérico COELSA)
       const matchOp = texto.match(/(?:operaci[oó]n|referencia|c[oó]digo|coelsa|id|comprobante)[^\dA-Z]{0,10}([A-Z0-9]{8,24})/i)
                    || texto.match(/\b(\d{11,22})\b/);
       const opId = matchOp ? matchOp[1].replace(/[^A-Z0-9]/gi, '') : null;
 
-      // Buscar línea con "Para" o CBU/Alias
       const lineas = texto.split('\n').map(l => l.trim()).filter(Boolean);
       const lineaPara = lineas.find(l => /^(para|destinatario|titular|alias|cbu|cvu)/i.test(l)) || 'Ver auditoría';
 
       return { monto, opId, destino: lineaPara };
     }
 
-    // Análisis Error Level Analysis (ELA) en Canvas HTML5
     function analizarELA(file) {
       return new Promise((resolve) => {
         const img = new Image();
@@ -675,7 +1067,6 @@
       if (!ultimoAnalisis) return;
       const codigo = configComercio.codigo || 'DEMO-LOCAL';
 
-      // Guardar ID de operación en Firebase para bloquear futuros intentos duplicados
       if (ultimoAnalisis.opId) {
         await set(ref(db, `veripago/${codigo}/operaciones_usadas/${ultimoAnalisis.opId}`), {
           monto: ultimoAnalisis.monto || '0',
@@ -695,97 +1086,6 @@
       alert('✅ Operación registrada en caja y bloqueada contra reutilización.');
     };
 
-
-    // Flujo de Registro y Pendiente de Autorización
-    window.registrarUsuarioYSolicitarAutorizacion = async function () {
-      const email = document.getElementById("reg-email").value.trim();
-      const password = document.getElementById("reg-password").value;
-      const nombre = document.getElementById("reg-nombre").value.trim();
-      const btn = document.getElementById("btn-reg-submit");
-
-      hideAlert("auth-alert");
-      if (!nombre) {
-        showAlert("auth-alert", "Por favor, ingresa tu nombre y apellido.", "error"); return;
-      }
-      if (password !== document.getElementById("reg-password-confirm").value) {
-        showAlert("auth-alert", "Las contraseñas no coinciden.", "error"); return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = "Creando cuenta...";
-
-      try {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        await updateProfile(userCredential.user, { displayName: nombre });
-        await sendEmailVerification(userCredential.user);
-
-        // Marcar como pendiente de autorización del administrador
-        await set(ref(db, `usuarios_autorizados/${userCredential.user.uid}`), {
-          email: email,
-          nombre: nombre,
-          estado: 'pendiente',
-          fechaRegistro: Date.now()
-        });
-
-        // Mostrar pantalla de espera/verificación
-        document.getElementById("verify-email-display").textContent = email;
-        mostrarPantalla("verify-screen"); // Asumiendo que verify-screen se usa para mostrar estado general
-        showAlert("verify-alert", "¡Tu cuenta ha sido creada y está pendiente de aprobación por el administrador! Recibirás un correo cuando esté lista.", "info");
-
-      } catch (err) {
-        // Manejo de errores específicos de autenticación
-        showAlert("auth-alert", traducirErrorAuth(err.code), "error");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Registrarme y Solicitar Autorización";
-      }
-    };
-
-    // Modificar la pantalla de inicio de sesión para mostrar estados específicos
-    async function verificarAccesoYEstadoCuenta() {
-      const user = auth.currentUser;
-      if (!user) {
-        mostrarPantalla("auth-screen"); // Mostrar login si no hay usuario logueado
-        return;
-      }
-
-      try {
-        await user.reload(); // Refresca el estado del usuario (ej: emailVerified)
-        const uid = user.uid;
-        const estadoSnap = await get(ref(db, `usuarios_autorizados/${uid}/estado`));
-        const estadoActual = estadoSnap.exists() ? estadoSnap.val() : 'pendiente'; // Default a pendiente si no existe registro
-
-        if (!user.emailVerified) {
-          // Si el email no está verificado, mostrar pantalla de verificación (o mensaje)
-          document.getElementById("verify-email-display").textContent = user.email;
-          mostrarPantalla("verify-screen");
-          showAlert("verify-alert", "Por favor, verifica tu correo electrónico para activar tu cuenta.", "info");
-          return;
-        }
-
-        if (estadoActual === 'autorizada') {
-          // Acceso concedido
-          mostrarPantalla("main-app-screen"); // Asumiendo que esta es la pantalla principal de la app
-        } else if (estadoActual === 'pendiente') {
-          // Cuenta pendiente de aprobación del admin
-          document.getElementById("verify-email-display").textContent = user.email;
-          mostrarPantalla("verify-screen"); // Reutilizando esta pantalla para mostrar mensajes generales
-          showAlert("verify-alert", "Tu cuenta está pendiente de aprobación por el administrador. Recibirás una notificación cuando sea autorizada.", "info");
-        } else { // 'no_autorizada' o cualquier otro estado no válido
-          // Cuenta rechazada o no autorizada
-          document.getElementById("verify-email-display").textContent = user.email;
-          mostrarMensaje("Tu cuenta no ha sido autorizada para usar esta aplicación.", "bg-rose-950/40 text-rose-300 border border-rose-800"); // Usando un mensaje general de error
-          mostrarPantalla("verify-screen"); // Mostrar la pantalla de estado general
-        }
-
-      } catch (e) {
-        console.error("Error al verificar estado de cuenta:", e);
-        mostrarMensaje("Ocurrió un error al verificar tu cuenta. Intenta más tarde.", "bg-rose-950/40 text-rose-300 border border-rose-800");
-        mostrarPantalla("verify-screen");
-      }
-    }
-
-    // Scanner
     let scanner;
     window.iniciarScanner = () => {
       document.getElementById('scanner-modal').classList.remove('hidden');
@@ -794,26 +1094,26 @@
         scanner.stop();
         document.getElementById('scanner-modal').classList.add('hidden');
         validarQR(decodedText);
+      }).catch(err => {
+        document.getElementById('scanner-modal').classList.add('hidden');
+        alert('No se pudo abrir la cámara: ' + err);
       });
     };
+
     window.cerrarScanner = () => {
-      if (scanner) scanner.stop();
+      if (scanner) scanner.stop().catch(() => {});
       document.getElementById('scanner-modal').classList.add('hidden');
     };
 
     async function validarQR(texto) {
-      // Asumimos que el QR contiene el ID de la operación
-      const idOp = texto.trim();
+      const idOp = texto.trim().replace(/[.#$\[\]\/]/g, '_');
+      if (!idOp) return;
       const codigo = configComercio.codigo || 'DEMO-LOCAL';
       const snap = await get(ref(db, `veripago/${codigo}/operaciones_usadas/${idOp}`));
       if (snap.exists()) {
         alert('❌ QR Inválido: Operación ya registrada anteriormente.');
       } else {
-        alert('✅ QR Válido: Procediendo a procesar...');
-        // Aquí podrías disparar el flujo de caja
-
-// Build forced trigger: 12/14/2026 - v1.0.1
-
+        alert('✅ QR Válido: Operación no duplicada (' + idOp + ').');
       }
     }
 
@@ -823,17 +1123,35 @@
       document.getElementById('cantOperacionesHoy').textContent = `${historialCaja.length} operaciones registradas`;
 
       const cont = document.getElementById('listaHistorialCaja');
-      cont.innerHTML = historialCaja.length ? '' : '<p class="text-xs text-slate-500 text-center py-4">Sin operaciones hoy.</p>';
+      cont.innerHTML = '';
+      if (!historialCaja.length) {
+        const empty = document.createElement('p');
+        empty.className = 'text-xs text-slate-500 text-center py-4';
+        empty.textContent = 'Sin operaciones hoy.';
+        cont.appendChild(empty);
+        return;
+      }
+
       historialCaja.forEach(op => {
         const div = document.createElement('div');
         div.className = 'bg-slate-900 border border-slate-800 rounded-xl p-3 flex justify-between items-center text-xs';
-        div.innerHTML = `
-          <div>
-            <p class="font-bold text-white">$ ${op.montoStr}</p>
-            <p class="text-[10px] text-slate-400">ID: ${op.opId}</p>
-          </div>
-          <span class="text-slate-400">${op.hora} hs</span>
-        `;
+
+        const left = document.createElement('div');
+        const pM = document.createElement('p');
+        pM.className = 'font-bold text-white';
+        pM.textContent = `$ ${op.montoStr}`;
+        const pId = document.createElement('p');
+        pId.className = 'text-[10px] text-slate-400';
+        pId.textContent = `ID: ${op.opId}`;
+        left.appendChild(pM);
+        left.appendChild(pId);
+
+        const spanHora = document.createElement('span');
+        spanHora.className = 'text-slate-400';
+        spanHora.textContent = `${op.hora} hs`;
+
+        div.appendChild(left);
+        div.appendChild(spanHora);
         cont.appendChild(div);
       });
     }
@@ -849,8 +1167,6 @@
       document.getElementById('pctProgreso').textContent = `${pct}%`;
       document.getElementById('barProgreso').style.width = `${pct}%`;
     }
-
-    init();
   </script>
 </body>
 </html>
