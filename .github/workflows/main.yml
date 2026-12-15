@@ -1,0 +1,19 @@
+name: Generar Keystore Una Vez
+on: [workflow_dispatch]
+jobs:
+  crear-clave:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Generar veripagoar.jks
+        run: |
+          keytool -genkey -v -keystore veripagoar.jks -keyalg RSA -keysize 2048 -validity 10000 -alias veripagoar -storepass VeriPago2026 -keypass VeriPago2026 -dname "CN=VeriPagoAR, OU=Dev, O=Palermo, L=BuenosAires, ST=BA, C=AR"
+      - name: Guardar Keystore en Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: keystore-permanente
+          path: veripagoar.jks
