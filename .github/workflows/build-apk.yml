@@ -28,6 +28,12 @@ jobs:
           npm install
           npx cap sync android
 
+      - name: Incrementar versionCode automáticamente
+        run: |
+          NEW_CODE=$((100 + ${{ github.run_number }}))
+          sed -i "s/versionCode [0-9]*/versionCode $NEW_CODE/g" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"1.${{ github.run_number }}.0\"/g" android/app/build.gradle
+
       - name: Decodificar Keystore de Firma Permanente
         run: |
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > $RUNNER_TEMP/veripagoar.jks
