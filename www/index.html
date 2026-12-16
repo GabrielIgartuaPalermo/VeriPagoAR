@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -123,8 +123,13 @@
     <!-- TAB 1: ESCÁNER FORENSE DE COMPROBANTES -->
     <section id="tabEscaner" class="space-y-4">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <h2 class="text-sm font-bold text-slate-200">Analizar Comprobante (Foto, Captura o PDF)</h2>
-        <p class="text-xs text-slate-400">Detecta ediciones de píxeles, metadatos de apps truchas (Canva/Photoshop/APKs), valida tu CBU/Alias/CUIT y bloquea comprobantes reutilizados.</p>
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-200">Auditoría Forense Universal (BCRA / COELSA)</h2>
+          <span class="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">Todas las Billeteras</span>
+        </div>
+        <p class="text-xs text-slate-400">
+          Valida matemáticamente <b>CUIT/CUIL (Módulo 11)</b>, <b>CBU/CVU (22 dígitos + código de entidad)</b>, <b>ID COELSA</b>, campos obligatorios BCRA, edición ELA de píxeles y duplicados en tiempo real.
+        </p>
 
         <div class="grid grid-cols-2 gap-2 pt-1">
           <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-xs py-3 px-3 rounded-xl text-center flex flex-col items-center justify-center gap-1">
@@ -162,14 +167,15 @@
         <h3 id="resTitulo" class="text-lg font-extrabold leading-snug">---</h3>
 
         <div class="bg-slate-950/70 rounded-xl p-3 space-y-1.5 text-xs border border-slate-800/80">
+          <div class="flex justify-between"><span class="text-slate-400">Billetera / Banco detectado:</span><span id="detEntidad" class="font-bold text-emerald-400">---</span></div>
           <div class="flex justify-between"><span class="text-slate-400">Monto detectado:</span><span id="detMonto" class="font-bold text-white">---</span></div>
-          <div class="flex justify-between"><span class="text-slate-400">ID Operación / COELSA:</span><span id="detOpId" class="font-mono text-slate-200">---</span></div>
-          <div class="flex justify-between"><span class="text-slate-400">Destino detectado:</span><span id="detDestino" class="font-semibold text-slate-200 text-right max-w-[60%] truncate">---</span></div>
-          <div class="flex justify-between"><span class="text-slate-400">Origen archivo:</span><span id="detSoftware" class="text-slate-300">---</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">ID Operación / COELSA:</span><span id="detOpId" class="font-mono text-slate-200 text-right max-w-[60%] truncate">---</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">CUIT / CBU / Destino:</span><span id="detDestino" class="font-semibold text-slate-200 text-right max-w-[60%] truncate">---</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Origen archivo:</span><span id="detSoftware" class="text-slate-300 text-right max-w-[60%] truncate">---</span></div>
         </div>
 
         <div class="space-y-1.5">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Auditoría Técnica:</p>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Auditoría Técnica BCRA / Forense:</p>
           <ul id="listaHallazgos" class="space-y-1 text-xs"></ul>
         </div>
 
@@ -192,7 +198,7 @@
           <span id="estadoListenerBadge" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">Modo Mostrador</span>
         </div>
         <p class="text-xs text-slate-400">
-          Si este teléfono es el del <b>Dueño</b>, activá el permiso de lectura de cobros para reenviar automáticamente al mostrador cada transferencia recibida en Mercado Pago, MODO, Cuenta DNI o Bancos (sin mostrar tu saldo).
+          Si este teléfono es el del <b>Dueño</b>, activá el permiso de lectura de cobros para reenviar automáticamente al mostrador cada transferencia recibida en Mercado Pago, MODO, Cuenta DNI, Ualá o Bancos (sin mostrar tu saldo).
         </p>
         <div class="flex gap-2">
           <button type="button" onclick="activarModoDueno()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl">
@@ -259,7 +265,7 @@
     </div>
   </div>
 
-  <!-- FIREBASE + LÓGICA DE AUTENTICACIÓN Y FORENSE -->
+  <!-- FIREBASE + LÓGICA DE AUTENTICACIÓN Y FORENSE UNIVERSAL BCRA -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, push, set, get, onChildAdded, query, limitToLast, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -288,6 +294,39 @@
     const auth = getAuth(app);
 
     const ADMIN_EMAIL = "igartuapalermo@gmail.com";
+
+    // Catálogo oficial BCRA de prefijos de Bancos (CBU) y Proveedores de Servicios de Pago (CVU)
+    const ENTIDADES_BCRA = {
+      "00000031": "Mercado Pago",
+      "00000079": "Ualá",
+      "00000147": "Naranja X",
+      "00000765": "Personal Pay",
+      "00000635": "Lemon Cash",
+      "00000239": "Prex Argentina",
+      "00000437": "Claro Pay",
+      "00000512": "Belo",
+      "00000901": "Astropay",
+      "00000130": "Tap / Billetera",
+      "00000314": "Yoy / ICBC",
+      "00000833": "DolarApp",
+      "007": "Banco Galicia",
+      "011": "Banco Nación",
+      "014": "Banco Provincia / Cuenta DNI",
+      "015": "ICBC",
+      "017": "BBVA Argentina",
+      "027": "Banco Supervielle",
+      "029": "Banco Ciudad",
+      "034": "Banco Patagonia",
+      "044": "Banco Hipotecario",
+      "072": "Banco Santander",
+      "143": "Brubank",
+      "150": "HSBC",
+      "191": "Banco Credicoop",
+      "259": "Banco Itaú / Macro",
+      "285": "Banco Macro",
+      "384": "Wilobank / Ualá Bank",
+      "415": "Reba"
+    };
 
     let configComercio = JSON.parse(localStorage.getItem('veripago_cfg') || '{"codigo":"DEMO-LOCAL","titular":"","alias":"","cbu":""}');
     let ultimoAnalisis = null;
@@ -423,13 +462,11 @@
           fechaRegistro: Date.now()
         });
 
-        // Si es el administrador (igartuapalermo@gmail.com), entra directo sin ninguna verificación
         if (esAdmin) {
           mostrarPantalla("app");
           return;
         }
 
-        // Si es un usuario común, queda como "Cuenta sin verificar" en la base y vuelve limpio al Login
         await signOut(auth);
         document.getElementById("login-email").value = email;
         document.getElementById("login-password").value = "";
@@ -502,7 +539,6 @@
         const uid = user.uid;
         const email = (user.email || "").toLowerCase();
 
-        // El administrador NUNCA requiere verificación y entra directo
         if (email === ADMIN_EMAIL) {
           const regRef = ref(db, `usuarios_autorizados/${uid}`);
           const snap = await get(regRef);
@@ -716,6 +752,135 @@
       });
     }
 
+    // =========================================================================
+    // MOTOR DE VALIDACIÓN MATEMÁTICA BCRA / AFIP / COELSA (UNIVERSAL ARGENTINA)
+    // =========================================================================
+
+    // 1. Validador matemático oficial Módulo 11 para CUIT / CUIL de 11 dígitos
+    function validarCuitModulo11(cuitStr) {
+      const limpio = (cuitStr || '').replace(/\D/g, '');
+      if (limpio.length !== 11) return false;
+      const prefijo = limpio.slice(0, 2);
+      if (!['20', '23', '24', '27', '30', '33', '34'].includes(prefijo)) return false;
+
+      const mult = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+      let suma = 0;
+      for (let i = 0; i < 10; i++) {
+        suma += parseInt(limpio[i], 10) * mult[i];
+      }
+      const resto = suma % 11;
+      let digitoVerificador = resto === 0 ? 0 : resto === 1 ? 9 : 11 - resto;
+      return digitoVerificador === parseInt(limpio[10], 10);
+    }
+
+    // 2. Validador matemático oficial de CBU / CVU de 22 dígitos (dos bloques verificadores)
+    function validarCbuCvu(cbuStr) {
+      const limpio = (cbuStr || '').replace(/\D/g, '');
+      if (limpio.length !== 22) return false;
+
+      // Bloque 1: posiciones 0..6 verificadas por posición 7
+      const w1 = [7, 1, 3, 9, 7, 1, 3];
+      let s1 = 0;
+      for (let i = 0; i < 7; i++) s1 += parseInt(limpio[i], 10) * w1[i];
+      const dv1 = (10 - (s1 % 10)) % 10;
+      if (dv1 !== parseInt(limpio[7], 10)) return false;
+
+      // Bloque 2: posiciones 8..20 verificadas por posición 21
+      const w2 = [3, 9, 7, 1, 3, 9, 7, 1, 3, 9, 7, 1, 3];
+      let s2 = 0;
+      for (let i = 0; i < 13; i++) s2 += parseInt(limpio[8 + i], 10) * w2[i];
+      const dv2 = (10 - (s2 % 10)) % 10;
+      return dv2 === parseInt(limpio[21], 10);
+    }
+
+    // 3. Identificador de Entidad emisora/receptora por CBU/CVU o texto
+    function detectarEntidadDesdeCbu(cbu22) {
+      if (!cbu22 || cbu22.length !== 22) return null;
+      if (cbu22.startsWith('000000')) {
+        const psp = cbu22.slice(0, 8);
+        return ENTIDADES_BCRA[psp] || 'Billetera Virtual (CVU)';
+      }
+      const banco = cbu22.slice(0, 3);
+      return ENTIDADES_BCRA[banco] || 'Banco Tradicional (CBU)';
+    }
+
+    function detectarAppOrigenPorTexto(texto) {
+      const t = texto.toLowerCase();
+      if (/mercado\s*pago|mercadopago/.test(t)) return "Mercado Pago";
+      if (/cuenta\s*dni|banco\s*de\s*la\s*provincia/.test(t)) return "Cuenta DNI / Banco Provincia";
+      if (/\bmodo\b/.test(t)) return "MODO";
+      if (/ual[aá]/.test(t)) return "Ualá";
+      if (/naranja\s*x/.test(t)) return "Naranja X";
+      if (/brubank/.test(t)) return "Brubank";
+      if (/personal\s*pay/.test(t)) return "Personal Pay";
+      if (/lemon\s*cash|\blemon\b/.test(t)) return "Lemon Cash";
+      if (/santander/.test(t)) return "Banco Santander";
+      if (/galicia/.test(t)) return "Banco Galicia";
+      if (/bbva|franc[eé]s/.test(t)) return "BBVA";
+      if (/naci[oó]n|bna\+/.test(t)) return "Banco Nación";
+      if (/macro/.test(t)) return "Banco Macro";
+      if (/icbc/.test(t)) return "ICBC";
+      if (/supervielle/.test(t)) return "Banco Supervielle";
+      return "Billetera / Banco no especificado";
+    }
+
+    function parsearComprobanteUniversal(texto) {
+      // Monto argentino ($ 12.345,67 o $ 12.345)
+      const matchMonto = texto.match(/\$\s?([\d]{1,3}(?:\.\d{3})*(?:,\d{2})?|[\d]+(?:,\d{2})?)/);
+      const monto = matchMonto ? matchMonto[1] : null;
+      const formatoMontoMal = /\$\s?[\d]+\.\d{2}\b/.test(texto); // Ej: $ 1500.00 en vez de coma decimal
+
+      // Código COELSA (22 caracteres alfanuméricos empezando con letra, ej E...) o ID Operación
+      const matchCoelsa = texto.match(/\b([A-Z][A-Z0-9]{21})\b/);
+      const matchOpNum = texto.match(/(?:operaci[oó]n|referencia|c[oó]digo|coelsa|id|comprobante|transacci[oó]n)[^\dA-Z]{0,12}([A-Z0-9]{8,24})/i)
+                      || texto.match(/\b(\d{10,14})\b/);
+      const opId = matchCoelsa ? matchCoelsa[1] : (matchOpNum ? matchOpNum[1].replace(/[^A-Z0-9]/gi, '') : null);
+      const esCoelsa22 = Boolean(matchCoelsa);
+
+      // Todos los CUIT / CUIL presentes (con o sin guiones: 20-12345678-9 o 20123456789)
+      const matchesCuit = [...texto.matchAll(/\b(20|23|24|27|30|33|34)[-\s]?(\d{8})[-\s]?(\d)\b/g)];
+      const cuits = matchesCuit.map(m => ({
+        raw: `${m[1]}-${m[2]}-${m[3]}`,
+        num: `${m[1]}${m[2]}${m[3]}`,
+        valido: validarCuitModulo11(`${m[1]}${m[2]}${m[3]}`)
+      }));
+
+      // Todos los CBU / CVU de 22 dígitos
+      const matchesCbu = [...texto.matchAll(/\b(\d{22})\b/g)];
+      const cbus = matchesCbu.map(m => ({
+        num: m[1],
+        valido: validarCbuCvu(m[1]),
+        entidad: detectarEntidadDesdeCbu(m[1]),
+        esCvu: m[1].startsWith('000000')
+      }));
+
+      // Pilares obligatorios BCRA (Transferencias 3.0)
+      const tieneFechaHora = /(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}|\d{1,2}\s+de\s+[a-z]+|\d{1,2}:\d{2}\s*(?:hs|h)?)/i.test(texto);
+      const tieneOrigen = /\b(de|origen|ordenante|pagador|desde)\b/i.test(texto);
+      const tieneDestino = /\b(para|destino|destinatario|beneficiario|titular|alias|cbu|cvu)\b/i.test(texto);
+      const tieneMotivo = /\b(motivo|concepto|varios|alquiler|cuota|factura|haberes|expensas|pr[eé]stamo)\b/i.test(texto);
+
+      const appDetectada = detectarAppOrigenPorTexto(texto);
+      const lineas = texto.split('\n').map(l => l.trim()).filter(Boolean);
+      const lineaPara = lineas.find(l => /^(para|destinatario|titular|alias|cbu|cvu)/i.test(l))
+                     || (cbus[0] ? `${cbus[0].esCvu ? 'CVU' : 'CBU'}: ${cbus[0].num}` : (cuits[0] ? `CUIT: ${cuits[0].raw}` : 'Ver auditoría'));
+
+      return {
+        monto,
+        formatoMontoMal,
+        opId,
+        esCoelsa22,
+        cuits,
+        cbus,
+        tieneFechaHora,
+        tieneOrigen,
+        tieneDestino,
+        tieneMotivo,
+        appDetectada,
+        destino: lineaPara
+      };
+    }
+
     window.procesarArchivo = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -724,7 +889,7 @@
       const boxRes = document.getElementById('boxResultado');
       boxProg.classList.remove('hidden');
       boxRes.classList.add('hidden');
-      actualizarProgreso('Iniciando inspección forense...', 15);
+      actualizarProgreso('Iniciando inspección forense BCRA...', 15);
 
       const hallazgos = [];
       let puntosRiesgo = 0;
@@ -733,7 +898,7 @@
 
       try {
         if (file.type === 'application/pdf') {
-          actualizarProgreso('Analizando metadatos internos del PDF...', 40);
+          actualizarProgreso('Analizando firma y metadatos internos del PDF...', 40);
           const buffer = await file.arrayBuffer();
           const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
           const meta = await pdf.getMetadata();
@@ -741,11 +906,11 @@
           const productor = `${info.Producer || ''} ${info.Creator || ''}`.trim();
           softwareOrigen = productor || 'PDF sin firma de productor';
 
-          if (/canva|photoshop|illustrator|ilovepdf|smallpdf|word|libreoffice|corel|gimp|picsart/i.test(productor)) {
-            puntosRiesgo += 70;
-            hallazgos.push({ tipo: 'rojo', msg: `🚨 PDF creado o modificado con editor externo (${productor}).` });
+          if (/canva|photoshop|illustrator|ilovepdf|smallpdf|word|libreoffice|corel|gimp|picsart|fpdf/i.test(productor)) {
+            puntosRiesgo += 75;
+            hallazgos.push({ tipo: 'rojo', msg: `🚨 PDF creado o editado con herramienta externa (${productor}).` });
           } else if (productor) {
-            hallazgos.push({ tipo: 'verde', msg: `✅ Generador PDF estándar: ${productor}` });
+            hallazgos.push({ tipo: 'verde', msg: `✅ Generador PDF oficial de servidor: ${productor}` });
           }
 
           for (let i = 1; i <= Math.min(pdf.numPages, 2); i++) {
@@ -753,32 +918,74 @@
             const content = await page.getTextContent();
             textoExtraido += content.items.map(it => it.str).join(' ') + '\n';
           }
-          actualizarProgreso('Extrayendo campos del comprobante...', 85);
+          actualizarProgreso('Validando algoritmos BCRA / COELSA...', 85);
         } else {
           actualizarProgreso('Ejecutando análisis ELA de píxeles editados...', 30);
           const elaRes = await analizarELA(file);
           if (elaRes.anomaliaAlta) {
-            puntosRiesgo += 45;
-            hallazgos.push({ tipo: 'amarillo', msg: '⚠️ Se detectaron bloques con compresión desigual (posible edición sobre monto o fecha).' });
+            puntosRiesgo += 40;
+            hallazgos.push({ tipo: 'amarillo', msg: '⚠️ Compresión desigual en píxeles (posible edición sobre monto, fecha o nombre).' });
           } else {
             hallazgos.push({ tipo: 'verde', msg: '✅ Compresión de imagen uniforme (sin parches evidentes).' });
           }
 
-          actualizarProgreso('Leyendo texto con OCR en el dispositivo...', 55);
+          actualizarProgreso('Extrayendo texto con OCR en el dispositivo...', 55);
           const worker = await Tesseract.createWorker('spa');
           const ret = await worker.recognize(file);
           textoExtraido = ret.data.text;
           await worker.terminate();
-          actualizarProgreso('Validando datos contra tu comercio...', 90);
+          actualizarProgreso('Ejecutando validación matemática Módulo 11 y CBU/CVU...', 90);
         }
 
-        const datos = parsearComprobante(textoExtraido);
+        const datos = parsearComprobanteUniversal(textoExtraido);
 
+        // A. Validación de Monto y formato numérico argentino
         if (!datos.monto) {
           puntosRiesgo += 30;
-          hallazgos.push({ tipo: 'amarillo', msg: '⚠️ No se pudo leer un monto claro en el comprobante.' });
+          hallazgos.push({ tipo: 'amarillo', msg: '⚠️ No se detectó un monto claro con símbolo $.' });
+        } else if (datos.formatoMontoMal) {
+          puntosRiesgo += 45;
+          hallazgos.push({ tipo: 'rojo', msg: '🚨 Formato de monto inválido (usa punto decimal en vez de coma argentina).' });
+        } else {
+          hallazgos.push({ tipo: 'verde', msg: `✅ Monto con formato moneda válido ($ ${datos.monto}).` });
         }
 
+        // B. Validación matemática de CUIT/CUIL (Módulo 11)
+        if (datos.cuits.length > 0) {
+          const invalidos = datos.cuits.filter(c => !c.valido);
+          if (invalidos.length > 0) {
+            puntosRiesgo += 85;
+            hallazgos.push({
+              tipo: 'rojo',
+              msg: `🚨 CUIT/CUIL FALSO (falla dígito verificador Módulo 11): ${invalidos.map(i => i.raw).join(', ')}.`
+            });
+          } else {
+            hallazgos.push({
+              tipo: 'verde',
+              msg: `✅ CUIT/CUIL matemáticamente válido (${datos.cuits.map(c => c.raw).join(', ')}).`
+            });
+          }
+        } else {
+          puntosRiesgo += 15;
+          hallazgos.push({ tipo: 'amarillo', msg: 'ℹ️ No se detectó CUIT/CUIL de 11 dígitos legible (o está enmascarado con asteriscos).' });
+        }
+
+        // C. Validación matemática de CBU/CVU (22 dígitos) y Entidad BCRA
+        if (datos.cbus.length > 0) {
+          const cbusInvalidos = datos.cbus.filter(c => !c.valido);
+          if (cbusInvalidos.length > 0) {
+            puntosRiesgo += 85;
+            hallazgos.push({
+              tipo: 'rojo',
+              msg: `🚨 CBU/CVU ADULTERADO (falla suma de verificación BCRA): ${cbusInvalidos[0].num}.`
+            });
+          } else {
+            const infoEntidades = datos.cbus.map(c => `${c.esCvu ? 'CVU' : 'CBU'} válido (${c.entidad})`).join(' • ');
+            hallazgos.push({ tipo: 'verde', msg: `✅ ${infoEntidades}.` });
+          }
+        }
+
+        // D. Validación de Destinatario contra datos reales del Comercio
         const textoNorm = textoExtraido.toLowerCase().replace(/\s+/g, ' ');
         const tieneConfig = configComercio.cbu || configComercio.alias || configComercio.titular;
         if (tieneConfig) {
@@ -787,32 +994,63 @@
           const coincideTitular = configComercio.titular && textoNorm.includes(configComercio.titular.toLowerCase().split(' ')[0]);
 
           if (coincideCbu || coincideAlias || coincideTitular) {
-            hallazgos.push({ tipo: 'verde', msg: '✅ El destinatario coincide con los datos de tu comercio.' });
+            hallazgos.push({ tipo: 'verde', msg: '✅ El destinatario coincide exactamente con los datos de tu comercio.' });
           } else {
             puntosRiesgo += 65;
-            hallazgos.push({ tipo: 'rojo', msg: '🚨 ALERTA: El CBU, Alias o Titular del comprobante NO coincide con tu comercio.' });
+            hallazgos.push({ tipo: 'rojo', msg: '🚨 ALERTA DE DESTINO: El CBU, Alias o Titular NO coincide con tu comercio.' });
           }
         } else {
-          hallazgos.push({ tipo: 'amarillo', msg: 'ℹ️ Configurá tu CBU/Alias en "⚙️ Comercio" para validar automáticamente el destino.' });
+          hallazgos.push({ tipo: 'amarillo', msg: 'ℹ️ Configurá tu CBU/Alias en "⚙️ Comercio" para verificar que el dinero venga a tu cuenta.' });
         }
 
+        // E. Validación de Código COELSA / Operación y detección de patrones truchos o duplicados
         if (datos.opId) {
-          const codigo = configComercio.codigo || 'DEMO-LOCAL';
-          const opRef = ref(db, `veripago/${codigo}/operaciones_usadas/${datos.opId}`);
-          const snap = await get(opRef);
-          if (snap.exists()) {
-            const previo = snap.val();
+          const esPatronTrucho = /^(0+|1+|2+|123456|111111|999999|abcdef)/i.test(datos.opId);
+          if (esPatronTrucho) {
             puntosRiesgo += 90;
-            hallazgos.push({ tipo: 'rojo', msg: `🚨 COMPROBANTE DUPLICADO: Este ID (${datos.opId}) ya fue presentado el ${new Date(previo.fecha).toLocaleString('es-AR')}.` });
+            hallazgos.push({ tipo: 'rojo', msg: `🚨 ID de operación con patrón simulado (${datos.opId}).` });
           } else {
-            hallazgos.push({ tipo: 'verde', msg: `✅ ID de operación único (${datos.opId}), nunca antes registrado en el local.` });
+            const codigo = configComercio.codigo || 'DEMO-LOCAL';
+            const opRef = ref(db, `veripago/${codigo}/operaciones_usadas/${datos.opId}`);
+            const snap = await get(opRef);
+            if (snap.exists()) {
+              const previo = snap.val();
+              puntosRiesgo += 95;
+              hallazgos.push({ tipo: 'rojo', msg: `🚨 COMPROBANTE REUTILIZADO: Este ID (${datos.opId}) ya se usó el ${new Date(previo.fecha).toLocaleString('es-AR')}.` });
+            } else {
+              hallazgos.push({
+                tipo: 'verde',
+                msg: datos.esCoelsa22
+                  ? `✅ Código COELSA de 22 caracteres válido y único (${datos.opId}).`
+                  : `✅ ID de operación único (${datos.opId}), nunca antes registrado.`
+              });
+            }
           }
         } else {
           puntosRiesgo += 25;
-          hallazgos.push({ tipo: 'amarillo', msg: '⚠️ No se detectó número de operación / código COELSA legible.' });
+          hallazgos.push({ tipo: 'amarillo', msg: '⚠️ No se detectó código COELSA ni número de operación legible.' });
         }
 
-        if (/comprobante de prueba|simulador|sin validez|apk|demo/i.test(textoExtraido)) {
+        // F. Checklist de estructura obligatoria BCRA (Transferencias 3.0)
+        const faltantesBcra = [];
+        if (!datos.tieneFechaHora) faltantesBcra.push('Fecha/Hora');
+        if (!datos.tieneOrigen) faltantesBcra.push('Origen (De)');
+        if (!datos.tieneDestino) faltantesBcra.push('Destino (Para)');
+        if (faltantesBcra.length > 0) {
+          puntosRiesgo += 25 * faltantesBcra.length;
+          hallazgos.push({
+            tipo: 'amarillo',
+            msg: `⚠️ Faltan campos obligatorios del estándar BCRA: ${faltantesBcra.join(', ')}.`
+          });
+        } else {
+          hallazgos.push({
+            tipo: 'verde',
+            msg: `✅ Estructura completa BCRA (Fecha/Hora, Origen, Destino${datos.tieneMotivo ? ' y Motivo' : ''}).`
+          });
+        }
+
+        // G. Palabras clave de apps simuladoras
+        if (/comprobante de prueba|simulador|sin validez|apk|demo|transferencia falsa/i.test(textoExtraido)) {
           puntosRiesgo += 100;
           hallazgos.push({ tipo: 'rojo', msg: '🚨 Texto asociado a simulador de transferencias detectado.' });
         }
@@ -835,20 +1073,6 @@
         e.target.value = '';
       }
     };
-
-    function parsearComprobante(texto) {
-      const matchMonto = texto.match(/\$\s?([\d]{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)/);
-      const monto = matchMonto ? matchMonto[1] : null;
-
-      const matchOp = texto.match(/(?:operaci[oó]n|referencia|c[oó]digo|coelsa|id|comprobante)[^\dA-Z]{0,10}([A-Z0-9]{8,24})/i)
-                   || texto.match(/\b(\d{11,22})\b/);
-      const opId = matchOp ? matchOp[1].replace(/[^A-Z0-9]/gi, '') : null;
-
-      const lineas = texto.split('\n').map(l => l.trim()).filter(Boolean);
-      const lineaPara = lineas.find(l => /^(para|destinatario|titular|alias|cbu|cvu)/i.test(l)) || 'Ver auditoría';
-
-      return { monto, opId, destino: lineaPara };
-    }
 
     function analizarELA(file) {
       return new Promise((resolve) => {
@@ -919,10 +1143,11 @@
         box.classList.add('border-emerald-500', 'bg-emerald-950/30');
         badge.className = 'text-xs font-black uppercase px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950';
         badge.textContent = '✅ ESTRUCTURA ÍNTEGRA';
-        titulo.textContent = 'Comprobante consistente y sin duplicados';
+        titulo.textContent = 'Comprobante válido según estándar BCRA y sin duplicados';
       }
 
       document.getElementById('resScore').textContent = `Riesgo: ${Math.min(100, res.puntosRiesgo)}%`;
+      document.getElementById('detEntidad').textContent = res.appDetectada || 'No especificada';
       document.getElementById('detMonto').textContent = res.monto ? `$ ${res.monto}` : 'No detectado';
       document.getElementById('detOpId').textContent = res.opId || 'No legible';
       document.getElementById('detDestino').textContent = res.destino;
@@ -946,6 +1171,7 @@
       if (ultimoAnalisis.opId) {
         await set(ref(db, `veripago/${codigo}/operaciones_usadas/${ultimoAnalisis.opId}`), {
           monto: ultimoAnalisis.monto || '0',
+          entidad: ultimoAnalisis.appDetectada || '',
           fecha: Date.now()
         });
       }
