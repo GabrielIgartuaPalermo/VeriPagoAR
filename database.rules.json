@@ -1,22 +1,23 @@
 {
   "rules": {
-    "usuarios_por_correo": {
-      "$emailKey": {
-        ".read": true,
-        ".write": "auth != null && newData.child('uid').val() === auth.uid"
+    "usuarios_autorizados": {
+      ".read": "auth != null && auth.token.email == 'igartuapalermo@gmail.com'",
+      ".write": "auth != null && auth.token.email == 'igartuapalermo@gmail.com'",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.email == 'igartuapalermo@gmail.com')",
+        ".write": "auth != null && (auth.token.email == 'igartuapalermo@gmail.com' || (auth.uid === $uid && !data.exists() && newData.child('estado').val() === 'pendiente'))"
       }
     },
-    "usuarios_autorizados": {
-      ".read": "auth != null && auth.token.email === 'edgardoapalermo@gmail.com'",
-      "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || auth.token.email === 'edgardoapalermo@gmail.com')",
-        ".write": "(auth != null && auth.token.email === 'edgardoapalermo@gmail.com') || (auth != null && auth.uid === $uid && !data.exists() && newData.child('estado').val() === 'pendiente')"
+    "usuarios_por_correo": {
+      "$emailKey": {
+        ".read": "true",
+        ".write": "auth != null && !data.exists()"
       }
     },
     "veripago": {
-      "$codigoComercio": {
-        ".read": "auth != null && (auth.token.email === 'edgardoapalermo@gmail.com' || root.child('usuarios_autorizados').child(auth.uid).child('estado').val() === 'verificada' || root.child('usuarios_autorizados').child(auth.uid).child('estado').val() === 'autorizada')",
-        ".write": "auth != null && (auth.token.email === 'edgardoapalermo@gmail.com' || root.child('usuarios_autorizados').child(auth.uid).child('estado').val() === 'verificada' || root.child('usuarios_autorizados').child(auth.uid).child('estado').val() === 'autorizada')"
+      "$comercioId": {
+        ".read": "auth != null && (auth.token.email == 'igartuapalermo@gmail.com' || root.child('usuarios_autorizados').child(auth.uid).child('estado').val() === 'verificada' || root.child('usuarios_autorizados').child(auth.uid).child('estado').val() === 'autorizada')",
+        ".write": "auth != null && (auth.token.email == 'igartuapalermo@gmail.com' || root.child('usuarios_autorizados').child(auth.uid).child('estado').val() === 'verificada' || root.child('usuarios_autorizados').child(auth.uid).child('estado').val() === 'autorizada')"
       }
     }
   }
