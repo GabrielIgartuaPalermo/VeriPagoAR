@@ -31,11 +31,25 @@ jobs:
           npm install
           npx cap sync android
 
-      - name: Incrementar versionCode automáticamente
+      - name: Calcular versión Beta automáticamente
+        id: version
         run: |
+          # Ajustá este número si querés que el próximo push sea exactamente Beta 1:
+          # (Ej: si github.run_number ya va por 12, poné BETA_OFFSET=11 para que 12 - 11 = 1)
+          BETA_OFFSET=0
+          BETA_NUM=$(( ${{ github.run_number }} - BETA_OFFSET ))
+          if [ "$BETA_NUM" -lt 1 ]; then BETA_NUM=1; fi
+
           NEW_CODE=$((100 + ${{ github.run_number }}))
+          VERSION_NAME="Beta ${BETA_NUM}"
+          TAG_NAME="beta-${BETA_NUM}"
+
+          echo "beta_num=$BETA_NUM" >> $GITHUB_OUTPUT
+          echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
+          echo "tag_name=$TAG_NAME" >> $GITHUB_OUTPUT
+
           sed -i -E "s/(versionCode[[:space:]]*=*[[:space:]]*)[0-9]+/\1$NEW_CODE/g" android/app/build.gradle
-          sed -i -E "s/(versionName[[:space:]]*=*[[:space:]]*\")[^\"]+\"/\11.${{ github.run_number }}.0\"/g" android/app/build.gradle
+          sed -i -E "s/(versionName[[:space:]]*=*[[:space:]]*\")[^\"]+\"/\1$VERSION_NAME\"/g" android/app/build.gradle
 
       - name: Decodificar Keystore de Firma Permanente
         run: |
@@ -55,14 +69,16 @@ jobs:
       - name: Subir APK generado (Artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: VeriPagoAR-APK
+          name: VeriPagoAR-${{ steps.version.outputs.tag_name }}
           path: android/app/build/outputs/apk/release/app-release.apk
 
-      - name: Publicar APK en Releases
+      - name: Publicar lanzamiento en Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
-          name: "VeriPagoAR v1.${{ github.run_number }}.0"
+          tag_name: ${{ steps.version.outputs.tag_name }}
+          name: "VeriPagoAR ${{ steps.version.outputs.version_name }}"
+          prerelease: true
+          make_latest: "true"
           files: android/app/build/outputs/apk/release/app-release.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

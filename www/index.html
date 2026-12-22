@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -12,16 +12,51 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   </script>
   <style>
-    body { background-color: #090d16; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
-    .tab-active { border-bottom: 3px solid #10b981; color: #10b981; font-weight: 700; }
+    body {
+      background-color: #0b1120;
+      background-image:
+        linear-gradient(rgba(6, 182, 212, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(6, 182, 212, 0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .tab-active {
+      border-bottom: 3px solid #06b6d4;
+      color: #22d3ee;
+      font-weight: 700;
+      background: rgba(6, 182, 212, 0.07);
+    }
     .pulse-green { animation: pulseG 1.5s infinite; }
     @keyframes pulseG {
       0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
       50% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
     }
-    button { transition: transform 0.1s ease, filter 0.15s ease; cursor: pointer; }
-    button:active { transform: scale(0.96); filter: brightness(0.9); }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button, label.cursor-pointer {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled), label.cursor-pointer:hover {
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.25);
+    }
+    button:active:not(:disabled), label.cursor-pointer:active {
+      transform: scale(0.95);
+      filter: brightness(0.92);
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .ripple-fx {
+      position: absolute;
+      border-radius: 50%;
+      transform: scale(0);
+      animation: rippleAnim 0.5s linear;
+      background: rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+    }
+    @keyframes rippleAnim {
+      to { transform: scale(4); opacity: 0; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -70,12 +105,6 @@
         </div>
       </div>
     </div>
-  </div>
-
-  <!-- MODAL ESCÁNER QR -->
-  <div id="scanner-modal" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4">
-    <div id="reader" class="w-full max-w-sm rounded-xl overflow-hidden"></div>
-    <button type="button" onclick="cerrarScanner()" class="mt-4 bg-slate-800 text-white px-6 py-2.5 rounded-xl font-bold text-xs">Cerrar Escáner</button>
   </div>
 
   <!-- HEADER -->
@@ -142,31 +171,26 @@
           </label>
         </div>
 
-        <button type="button" onclick="iniciarScanner()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs py-2.5 rounded-xl border border-slate-700">
-          📱 Escanear Código QR
-        </button>
-
-          <!-- Campo para Comprobante de Pago -->
-          <div class="mt-4">
-            <label for="comprobantePago" class="block text-sm font-medium text-gray-300 mb-1">Comprobante de pago (PDF o imagen)</label>
-            <div class="relative">
-              <input type="file" id="comprobantePago" accept="application/pdf,image/png,image/jpeg,image/webp" class="sr-only peer" onchange="handleComprobantePago(event)" />
-              <label for="comprobantePago" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus-within:border-emerald-500 flex items-center justify-between cursor-pointer peer-focus:ring-2 peer-focus:ring-emerald-500 peer-focus:ring-opacity-50">
-                <span id="comprobantePagoNombre" class="text-slate-400">Selecciona un archivo...</span>
-                <span class="text-emerald-400 font-bold">Subir</span>
-              </label>
-              <div id="comprobantePagoPreviewContainer" class="hidden mt-2 p-2 bg-slate-950 border border-slate-700 rounded-lg flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <img id="comprobantePagoPreview" src="#" alt="Vista previa" class="w-10 h-10 object-cover rounded" />
-                  <span id="comprobantePagoNombreSeleccionado" class="text-sm text-white"></span>
-                </div>
-                <button type="button" onclick="quitarComprobantePago()" class="text-red-500 font-bold text-xs hover:underline">Quitar</button>
+        <!-- Campo para Comprobante de Pago -->
+        <div class="mt-4">
+          <label for="comprobantePago" class="block text-sm font-medium text-gray-300 mb-1">Comprobante de pago (PDF o imagen)</label>
+          <div class="relative">
+            <input type="file" id="comprobantePago" accept="application/pdf,image/png,image/jpeg,image/webp" class="sr-only peer" onchange="handleComprobantePago(event)" />
+            <label for="comprobantePago" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus-within:border-emerald-500 flex items-center justify-between cursor-pointer peer-focus:ring-2 peer-focus:ring-emerald-500 peer-focus:ring-opacity-50">
+              <span id="comprobantePagoNombre" class="text-slate-400">Selecciona un archivo...</span>
+              <span class="text-emerald-400 font-bold">Subir</span>
+            </label>
+            <div id="comprobantePagoPreviewContainer" class="hidden mt-2 p-2 bg-slate-950 border border-slate-700 rounded-lg flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <img id="comprobantePagoPreview" src="#" alt="Vista previa" class="w-10 h-10 object-cover rounded" />
+                <span id="comprobantePagoNombreSeleccionado" class="text-sm text-white"></span>
               </div>
+              <button type="button" onclick="quitarComprobantePago()" class="text-red-500 font-bold text-xs hover:underline">Quitar</button>
             </div>
-            <p id="comprobantePagoError" class="text-red-500 text-xs mt-1 hidden"></p>
           </div>
-          <!-- Fin Campo Comprobante de Pago -->
-
+          <p id="comprobantePagoError" class="text-red-500 text-xs mt-1 hidden"></p>
+        </div>
+        <!-- Fin Campo Comprobante de Pago -->
       </div>
 
       <!-- PROGRESO DEL ANÁLISIS -->
@@ -1210,37 +1234,6 @@
       alert('✅ Operación registrada en caja y bloqueada contra reutilización.');
     };
 
-    let scanner;
-    window.iniciarScanner = () => {
-      document.getElementById('scanner-modal').classList.remove('hidden');
-      scanner = new Html5Qrcode("reader");
-      scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, (decodedText) => {
-        scanner.stop();
-        document.getElementById('scanner-modal').classList.add('hidden');
-        validarQR(decodedText);
-      }).catch(err => {
-        document.getElementById('scanner-modal').classList.add('hidden');
-        alert('No se pudo abrir la cámara: ' + err);
-      });
-    };
-
-    window.cerrarScanner = () => {
-      if (scanner) scanner.stop().catch(() => {});
-      document.getElementById('scanner-modal').classList.add('hidden');
-    };
-
-    async function validarQR(texto) {
-      const idOp = texto.trim().replace(/[.#$\[\]\/]/g, '_');
-      if (!idOp) return;
-      const codigo = configComercio.codigo || 'DEMO-LOCAL';
-      const snap = await get(ref(db, `veripago/${codigo}/operaciones_usadas/${idOp}`));
-      if (snap.exists()) {
-        alert('❌ QR Inválido: Operación ya registrada anteriormente.');
-      } else {
-        alert('✅ QR Válido: Operación no duplicada (' + idOp + ').');
-      }
-    }
-
     function renderCaja() {
       const total = historialCaja.reduce((acc, item) => acc + item.monto, 0);
       document.getElementById('totalCajaHoy').textContent = `$ ${total.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
@@ -1291,7 +1284,8 @@
       document.getElementById('pctProgreso').textContent = `${pct}%`;
       document.getElementById('barProgreso').style.width = `${pct}%`;
     }
-      // --- Comprobante de Pago Handlers (Integrado con el Escáner Forense) ---
+
+    // --- Comprobante de Pago Handlers (Integrado con el Escáner Forense) ---
     const MAX_FILE_SIZE_MB = 5;
     const ACCEPTED_FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
 
@@ -1360,8 +1354,22 @@
 
       window.procesarArchivo(event);
     };
+
+    // Efecto ripple táctil en todos los botones y labels clickeables
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('button, label.cursor-pointer');
+      if (!target || target.disabled) return;
+      const circle = document.createElement('span');
+      const diameter = Math.max(target.clientWidth, target.clientHeight);
+      const radius = diameter / 2;
+      const rect = target.getBoundingClientRect();
+      circle.style.width = circle.style.height = `${diameter}px`;
+      circle.style.left = `${e.clientX - rect.left - radius}px`;
+      circle.style.top = `${e.clientY - rect.top - radius}px`;
+      circle.className = 'ripple-fx';
+      target.querySelector('.ripple-fx')?.remove();
+      target.appendChild(circle);
+    });
   </script>
 </body>
-
-
-    </html>
+</html>
