@@ -7,219 +7,109 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://unpkg.com/html5-qrcode"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-void: #04070f;
-      --bg-panel: rgba(13, 19, 34, 0.82);
-      --border-cyber: rgba(34, 211, 238, 0.18);
-      --cyan: #22d3ee;
-      --emerald: #10b981;
-      --rose: #f43f5e;
-      --amber: #f59e0b;
+      --bg-app: #f8fafc;
+      --bg-card: #ffffff;
+      --border-subtle: #e2e8f0;
+      --brand: #0f172a;
+      --brand-accent: #1e3a8a;
+      --text-main: #0f172a;
+      --text-muted: #475569;
     }
 
     body {
-      background-color: var(--bg-void);
-      background-image:
-        radial-gradient(circle at 15% 10%, rgba(6, 182, 212, 0.12), transparent 38%),
-        radial-gradient(circle at 85% 90%, rgba(16, 185, 129, 0.10), transparent 40%),
-        linear-gradient(rgba(34, 211, 238, 0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(34, 211, 238, 0.035) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
-      color: #e2e8f0;
+      background-color: var(--bg-app);
+      color: var(--text-main);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    .font-mono, #detOpId, #pctProgreso, #txtProgreso, #headerSub {
-      font-family: 'JetBrains Mono', monospace;
-    }
-
-    /* Glassmorphism para header y tarjetas */
-    header {
-      background: rgba(6, 10, 20, 0.85) !important;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border-cyber) !important;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
-    }
-
-    nav {
-      background: rgba(9, 14, 26, 0.8) !important;
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid rgba(51, 65, 85, 0.6) !important;
+    .tab-btn {
+      min-height: 48px;
+      border-bottom: 2px solid transparent;
+      color: #64748b;
+      font-weight: 500;
+      transition: color 0.15s ease, border-color 0.15s ease;
     }
 
     .tab-active {
-      border-bottom: 2px solid var(--cyan);
-      color: #22d3ee;
+      border-bottom: 2px solid var(--brand-accent);
+      color: var(--brand-accent);
       font-weight: 700;
-      background: linear-gradient(180deg, rgba(34, 211, 238, 0.02), rgba(34, 211, 238, 0.12));
-      text-shadow: 0 0 12px rgba(34, 211, 238, 0.45);
     }
 
-    section > div, #modalConfig > div, #auth-screen > div {
-      background: var(--bg-panel) !important;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-color: rgba(51, 65, 85, 0.7) !important;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-    }
-
-    /* Animación profesional de verificación / escáner láser */
-    #boxProgreso {
+    /* Animación sutil de escaneo sobre la vista previa */
+    .preview-scan-wrap {
       position: relative;
       overflow: hidden;
-      border: 1px solid rgba(34, 211, 238, 0.45) !important;
-      box-shadow: 0 0 28px rgba(6, 182, 212, 0.18), inset 0 0 20px rgba(6, 182, 212, 0.06) !important;
     }
 
-    .cyber-scanner-stage {
-      position: relative;
-      height: 82px;
-      border-radius: 12px;
-      background: #020617;
-      border: 1px solid rgba(34, 211, 238, 0.25);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      padding: 0 14px;
-    }
-
-    .cyber-laser {
+    .scan-line {
       position: absolute;
-      top: 0;
       left: 0;
       right: 0;
       height: 2px;
-      background: linear-gradient(90deg, transparent, var(--cyan), var(--emerald), transparent);
-      box-shadow: 0 0 14px var(--cyan), 0 0 26px rgba(16, 185, 129, 0.7);
-      animation: laserSweep 1.6s ease-in-out infinite;
+      background: linear-gradient(90deg, transparent, #1e3a8a, transparent);
+      box-shadow: 0 0 8px rgba(30, 58, 138, 0.45);
+      animation: scanSweep 1.8s ease-in-out infinite;
     }
 
-    @keyframes laserSweep {
-      0% { top: 6%; opacity: 0.4; }
-      50% { top: 90%; opacity: 1; }
-      100% { top: 6%; opacity: 0.4; }
+    @keyframes scanSweep {
+      0% { top: 6%; opacity: 0.35; }
+      50% { top: 92%; opacity: 1; }
+      100% { top: 6%; opacity: 0.35; }
     }
 
-    .cyber-radar {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      border: 2px solid rgba(34, 211, 238, 0.25);
-      border-top-color: var(--cyan);
-      border-right-color: var(--emerald);
-      animation: spinRadar 0.85s linear infinite;
-      flex-shrink: 0;
-      box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
+    /* Animación sutil de entrada para resultado y bottom sheet */
+    .fade-up {
+      animation: fadeUp 0.22s ease-out;
     }
 
-    @keyframes spinRadar {
-      to { transform: rotate(360deg); }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    .cyber-status-dots::after {
-      content: '';
-      animation: dots 1.4s steps(4, end) infinite;
+    .sheet-up {
+      animation: sheetUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    @keyframes dots {
-      0%, 20% { content: ''; }
-      40% { content: '.'; }
-      60% { content: '..'; }
-      80%, 100% { content: '...'; }
+    @keyframes sheetUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
     }
 
-    .bar-glow {
-      background: linear-gradient(90deg, #06b6d4, #10b981, #22d3ee) !important;
-      background-size: 200% 100% !important;
-      animation: shimmerBar 1.4s linear infinite;
-      box-shadow: 0 0 14px rgba(34, 211, 238, 0.65);
-    }
-
-    @keyframes shimmerBar {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-
-    .cyber-terminal {
-      background: #020617;
-      border: 1px solid rgba(51, 65, 85, 0.7);
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10px;
-      line-height: 1.5;
-      color: #67e8f9;
-      max-height: 76px;
-      overflow-y: auto;
-    }
-
-    /* Animación de entrada para resultados */
-    #boxResultado:not(.hidden) {
-      animation: cardReveal 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    @keyframes cardReveal {
-      from { opacity: 0; transform: translateY(12px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    .pulse-green { animation: pulseG 1.5s infinite; }
-    @keyframes pulseG {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
-      50% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
-    }
-
-    button, label.cursor-pointer {
-      position: relative;
-      overflow: hidden;
-      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    button, label.tap-target {
+      transition: transform 0.1s ease, background-color 0.15s ease, opacity 0.15s ease;
       cursor: pointer;
     }
 
-    button:hover:not(:disabled), label.cursor-pointer:hover {
-      box-shadow: 0 0 18px rgba(34, 211, 238, 0.25);
+    button:active:not(:disabled), label.tap-target:active {
+      transform: scale(0.985);
     }
 
-    button:active:not(:disabled), label.cursor-pointer:active {
-      transform: scale(0.95);
-      filter: brightness(0.92);
-    }
-
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
-
-    .ripple-fx {
-      position: absolute;
-      border-radius: 50%;
-      transform: scale(0);
-      animation: rippleAnim 0.5s linear;
-      background: rgba(255, 255, 255, 0.32);
-      pointer-events: none;
-    }
-
-    @keyframes rippleAnim {
-      to { transform: scale(4); opacity: 0; }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- PANTALLA DE AUTENTICACIÓN (LOGIN / REGISTRO) -->
-  <div id="auth-screen" class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-4 overflow-y-auto">
-    <div class="w-full max-w-sm bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-4 shadow-2xl">
-      <div class="text-center">
-        <h1 class="text-2xl font-black text-white">VeriPago<span class="text-emerald-400">AR</span></h1>
-        <p id="auth-subtitle" class="text-xs text-slate-400 mt-1">Ingresá a tu cuenta verificada</p>
+  <div id="auth-screen" class="fixed inset-0 z-50 bg-slate-50 flex flex-col items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-sm bg-white p-6 rounded-2xl border border-slate-200 space-y-5 shadow-sm">
+      <div class="text-center space-y-1">
+        <div class="w-11 h-11 rounded-xl bg-slate-900 text-white font-bold text-lg flex items-center justify-center mx-auto mb-2">V</div>
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">VeriPago<span class="text-blue-900">AR</span></h1>
+        <p id="auth-subtitle" class="text-sm text-slate-600">Ingresá a tu cuenta verificada</p>
       </div>
 
       <div id="auth-alert" class="hidden text-xs p-3 rounded-xl text-center font-semibold"></div>
@@ -227,14 +117,14 @@
       <!-- Formulario Login -->
       <div id="login-container" class="space-y-3">
         <form onsubmit="event.preventDefault(); ejecutarLogin();" class="space-y-3">
-          <input type="email" id="login-email" required autocomplete="email" placeholder="Correo electrónico" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
-          <input type="password" id="login-password" required autocomplete="current-password" placeholder="Contraseña" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
-          <button type="submit" id="btn-login" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black py-2.5 rounded-lg shadow-lg text-sm">
+          <input type="email" id="login-email" required autocomplete="email" placeholder="Correo electrónico" class="w-full min-h-[48px] bg-white border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-900/10" />
+          <input type="password" id="login-password" required autocomplete="current-password" placeholder="Contraseña" class="w-full min-h-[48px] bg-white border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-900/10" />
+          <button type="submit" id="btn-login" class="w-full min-h-[48px] bg-slate-900 hover:bg-blue-950 text-white font-semibold rounded-xl text-sm shadow-sm">
             Iniciar Sesión
           </button>
         </form>
-        <div class="text-center pt-2">
-          <button type="button" onclick="mostrarSubPantalla('register')" class="text-xs text-emerald-400 hover:underline">
+        <div class="text-center pt-1">
+          <button type="button" onclick="mostrarSubPantalla('register')" class="min-h-[44px] px-2 text-sm text-blue-900 font-medium hover:underline">
             ¿No tenés cuenta? Crear una ahora
           </button>
         </div>
@@ -243,16 +133,16 @@
       <!-- Formulario Registro -->
       <div id="register-container" class="hidden space-y-3">
         <form onsubmit="event.preventDefault(); registrarUsuarioYSolicitarAutorizacion();" class="space-y-3">
-          <input type="text" id="reg-nombre" required placeholder="Nombre y Apellido" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
-          <input type="email" id="reg-email" required autocomplete="email" placeholder="Correo electrónico" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
-          <input type="password" id="reg-password" required minlength="6" autocomplete="new-password" placeholder="Contraseña (mín. 6 caracteres)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
-          <input type="password" id="reg-password-confirm" required minlength="6" autocomplete="new-password" placeholder="Confirmar Contraseña" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
-          <button type="submit" id="btn-reg-submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black py-2.5 rounded-lg shadow-lg text-sm">
+          <input type="text" id="reg-nombre" required placeholder="Nombre y Apellido" class="w-full min-h-[48px] bg-white border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-900/10" />
+          <input type="email" id="reg-email" required autocomplete="email" placeholder="Correo electrónico" class="w-full min-h-[48px] bg-white border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-900/10" />
+          <input type="password" id="reg-password" required minlength="6" autocomplete="new-password" placeholder="Contraseña (mín. 6 caracteres)" class="w-full min-h-[48px] bg-white border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-900/10" />
+          <input type="password" id="reg-password-confirm" required minlength="6" autocomplete="new-password" placeholder="Confirmar Contraseña" class="w-full min-h-[48px] bg-white border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-900/10" />
+          <button type="submit" id="btn-reg-submit" class="w-full min-h-[48px] bg-slate-900 hover:bg-blue-950 text-white font-semibold rounded-xl text-sm shadow-sm">
             Crear Cuenta
           </button>
         </form>
-        <div class="text-center pt-2">
-          <button type="button" onclick="mostrarSubPantalla('login')" class="text-xs text-slate-400 hover:underline">
+        <div class="text-center pt-1">
+          <button type="button" onclick="mostrarSubPantalla('login')" class="min-h-[44px] px-2 text-sm text-slate-600 font-medium hover:underline">
             Volver al Inicio de Sesión
           </button>
         </div>
@@ -261,215 +151,275 @@
   </div>
 
   <!-- HEADER -->
-  <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
-    <div class="flex items-center gap-2">
-      <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500 flex items-center justify-center text-emerald-400 font-black">V</div>
-      <div>
-        <h1 class="text-base font-bold tracking-tight leading-none">VeriPago<span class="text-emerald-400">AR</span></h1>
-        <p id="headerSub" class="text-[11px] text-slate-400">Sin vincular a comercio</p>
+  <header class="bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between sticky top-0 z-30">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0">V</div>
+      <div class="min-w-0">
+        <h1 class="text-base font-extrabold tracking-tight leading-none text-slate-900">VeriPago<span class="text-blue-900">AR</span></h1>
+        <p id="headerSub" class="text-[11px] text-slate-600 truncate mt-0.5">Sin vincular a comercio</p>
       </div>
     </div>
-    <div class="flex items-center gap-2">
-      <button type="button" onclick="abrirModalConfig()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg font-medium">
-        ⚙️ Comercio
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" onclick="abrirModalConfig()" class="min-h-[48px] text-xs bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 px-3 rounded-xl font-semibold">
+        Comercio
       </button>
-      <button type="button" onclick="cerrarSesion()" title="Cerrar Sesión" class="text-xs bg-rose-950/50 hover:bg-rose-900/60 border border-rose-800/60 text-rose-300 px-2.5 py-1.5 rounded-lg font-medium">
+      <button type="button" onclick="cerrarSesion()" title="Cerrar Sesión" class="min-h-[48px] text-xs bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 px-3 rounded-xl font-medium">
         Salir
       </button>
     </div>
   </header>
 
   <!-- NAVEGACIÓN -->
-  <nav class="grid grid-cols-3 bg-slate-900/80 border-b border-slate-800 text-xs text-slate-400">
-    <button type="button" id="btnTabEscaner" onclick="cambiarTab('escaner')" class="py-3 tab-active">🔍 Escáner Forense</button>
-    <button type="button" id="btnTabEnVivo" onclick="cambiarTab('envivo')" class="py-3">📡 Cobros en Vivo</button>
-    <button type="button" id="btnTabCaja" onclick="cambiarTab('caja')" class="py-3">📊 Cierre Caja</button>
+  <nav class="grid grid-cols-3 bg-white border-b border-slate-200 text-xs">
+    <button type="button" id="btnTabEscaner" onclick="cambiarTab('escaner')" class="tab-btn tab-active px-1">Verificar</button>
+    <button type="button" id="btnTabEnVivo" onclick="cambiarTab('envivo')" class="tab-btn px-1">Cobros en Vivo</button>
+    <button type="button" id="btnTabCaja" onclick="cambiarTab('caja')" class="tab-btn px-1">Cierre Caja</button>
   </nav>
 
   <!-- CONTENIDO PRINCIPAL -->
-  <main class="flex-1 p-4 max-w-lg mx-auto w-full space-y-4">
+  <main class="flex-1 p-4 max-w-lg mx-auto w-full space-y-4 pb-8">
 
-    <!-- ALERTA GIGANTE DE COBRO EN VIVO -->
-    <div id="alertaCobroVivo" class="hidden bg-emerald-950 border-2 border-emerald-400 rounded-2xl p-4 pulse-green">
+    <!-- ALERTA DE COBRO EN VIVO -->
+    <div id="alertaCobroVivo" class="hidden bg-green-50 border border-green-300 rounded-2xl p-4 fade-up">
       <div class="flex justify-between items-start gap-2">
-        <div class="flex-1">
-          <span class="text-[10px] uppercase tracking-wider bg-emerald-500 text-slate-950 font-black px-2 py-0.5 rounded">✅ Acreditación Confirmada</span>
-          <h2 id="vivoMonto" class="text-3xl font-black text-white mt-1">$ 0</h2>
-          <p id="vivoDetalle" class="text-xs text-emerald-200 mt-0.5">De: ---</p>
-          <p id="vivoApp" class="text-[11px] text-emerald-400/80 mt-0.5">Vía ---</p>
+        <div class="flex-1 min-w-0">
+          <span class="text-[11px] uppercase tracking-wide bg-green-700 text-white font-bold px-2 py-0.5 rounded">Acreditación confirmada</span>
+          <h2 id="vivoMonto" class="text-2xl font-extrabold text-green-950 mt-1.5">$ 0</h2>
+          <p id="vivoDetalle" class="text-xs text-green-900 mt-0.5 break-words">De: ---</p>
+          <p id="vivoApp" class="text-[11px] text-green-800 mt-0.5">Vía ---</p>
         </div>
-        <button type="button" onclick="document.getElementById('alertaCobroVivo').classList.add('hidden')" class="text-emerald-300 text-lg font-bold px-2">✕</button>
+        <button type="button" onclick="document.getElementById('alertaCobroVivo').classList.add('hidden')" class="min-w-[40px] min-h-[40px] text-green-800 text-lg font-bold flex items-center justify-center rounded-lg hover:bg-green-100">✕</button>
       </div>
     </div>
 
-    <!-- TAB 1: ESCÁNER FORENSE DE COMPROBANTES -->
+    <!-- TAB 1: VERIFICAR COMPROBANTE (INICIO) -->
     <section id="tabEscaner" class="space-y-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-slate-200">Auditoría Forense Universal (BCRA / COELSA)</h2>
-          <span class="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">Todas las Billeteras</span>
-        </div>
-        <p class="text-xs text-slate-400">
-          Valida matemáticamente <b>CUIT/CUIL (Módulo 11)</b>, <b>CBU/CVU (22 dígitos + código de entidad)</b>, <b>ID COELSA</b>, campos obligatorios BCRA, edición ELA de píxeles y duplicados en tiempo real.
-        </p>
 
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-xs py-3 px-3 rounded-xl text-center flex flex-col items-center justify-center gap-1">
-            <span>📷 Sacar Foto</span>
-            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="procesarArchivo(event)" />
-          </label>
-          <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-bold text-xs py-3 px-3 rounded-xl text-center flex flex-col items-center justify-center gap-1">
-            <span>📁 Subir Captura / PDF</span>
-            <input type="file" accept="image/*,application/pdf" class="hidden" onchange="procesarArchivo(event)" />
-          </label>
+      <!-- TARJETA PROTAGONISTA -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="space-y-1">
+          <h2 class="text-lg font-bold text-slate-900 tracking-tight">Verificar comprobante</h2>
+          <p class="text-sm text-slate-600">Subí una captura o PDF para revisar señales de alteración antes de entregar.</p>
         </div>
 
-        <!-- Campo para Comprobante de Pago -->
-        <div class="mt-4">
-          <label for="comprobantePago" class="block text-sm font-medium text-gray-300 mb-1">Comprobante de pago (PDF o imagen)</label>
-          <div class="relative">
-            <input type="file" id="comprobantePago" accept="application/pdf,image/png,image/jpeg,image/webp" class="sr-only peer" onchange="handleComprobantePago(event)" />
-            <label for="comprobantePago" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus-within:border-emerald-500 flex items-center justify-between cursor-pointer peer-focus:ring-2 peer-focus:ring-emerald-500 peer-focus:ring-opacity-50">
-              <span id="comprobantePagoNombre" class="text-slate-400">Selecciona un archivo...</span>
-              <span class="text-emerald-400 font-bold">Subir</span>
-            </label>
-            <div id="comprobantePagoPreviewContainer" class="hidden mt-2 p-2 bg-slate-950 border border-slate-700 rounded-lg flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <img id="comprobantePagoPreview" src="#" alt="Vista previa" class="w-10 h-10 object-cover rounded" />
-                <span id="comprobantePagoNombreSeleccionado" class="text-sm text-white"></span>
-              </div>
-              <button type="button" onclick="quitarComprobantePago()" class="text-red-500 font-bold text-xs hover:underline">Quitar</button>
+        <button type="button" onclick="abrirPanelCarga()" class="w-full min-h-[56px] bg-slate-900 hover:bg-blue-950 text-white font-semibold text-base px-4 rounded-xl flex items-center justify-center gap-2.5 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4" />
+          </svg>
+          <span>Analizar comprobante</span>
+        </button>
+
+        <p id="comprobantePagoError" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2.5"></p>
+      </div>
+
+      <!-- PROGRESO DEL ANÁLISIS (CON VISTA PREVIA Y PASO ACTUAL REAL) -->
+      <div id="boxProgreso" class="hidden bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3 fade-up">
+        <div class="flex items-center gap-3">
+          <div id="previewCargaWrap" class="preview-scan-wrap w-16 h-20 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+            <img id="previewCargaImg" src="" alt="Vista previa del comprobante" class="hidden w-full h-full object-cover" />
+            <div id="previewCargaPdf" class="hidden flex flex-col items-center justify-center text-slate-500">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z" />
+              </svg>
+              <span class="text-[10px] font-bold mt-0.5">PDF</span>
+            </div>
+            <div class="scan-line"></div>
+          </div>
+
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wide text-blue-900">Analizando</span>
+              <span id="pctProgreso" class="text-xs font-bold text-slate-700">0%</span>
+            </div>
+            <p id="txtProgreso" class="text-sm font-medium text-slate-900 leading-snug break-words">Iniciando inspección...</p>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+              <div id="barProgreso" class="bg-blue-900 h-full transition-all duration-200 rounded-full" style="width: 0%"></div>
             </div>
           </div>
-          <p id="comprobantePagoError" class="text-red-500 text-xs mt-1 hidden"></p>
         </div>
-        <!-- Fin Campo Comprobante de Pago -->
       </div>
 
-      <!-- PROGRESO DEL ANÁLISIS (ANIMACIÓN FORENSE CYBER) -->
-      <div id="boxProgreso" class="hidden rounded-2xl p-4 space-y-3">
-        <div class="cyber-scanner-stage">
-          <div class="cyber-laser"></div>
-          <div class="cyber-radar"></div>
-          <div class="flex-1 min-w-0 z-10">
-            <p class="text-[10px] font-mono uppercase tracking-[0.2em] text-cyan-400">
-              Auditando comprobante<span class="cyber-status-dots"></span>
-            </p>
-            <p id="txtProgreso" class="text-xs font-semibold text-white truncate mt-0.5">Analizando estructura...</p>
+      <!-- RESULTADO (3 NIVELES: Sin señales de alteración / Revisar / Posible falsificación) -->
+      <div id="boxResultado" class="hidden rounded-2xl border p-5 shadow-sm space-y-4 fade-up bg-white">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-start gap-3 min-w-0">
+            <div id="resIcon" class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"></div>
+            <div class="min-w-0">
+              <span id="resBadge" class="inline-block text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded mb-1">---</span>
+              <h3 id="resTitulo" class="text-xl font-extrabold leading-tight text-slate-900">---</h3>
+            </div>
           </div>
-          <span id="pctProgreso" class="text-sm font-black text-emerald-400 z-10">0%</span>
-        </div>
-        <div class="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800">
-          <div id="barProgreso" class="bar-glow h-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-        <div id="cyberLogBox" class="cyber-terminal">
-          <div>[SYS] Inicializando motor forense BCRA / COELSA...</div>
-        </div>
-      </div>
-
-      <!-- RESULTADO FORENSE -->
-      <div id="boxResultado" class="hidden rounded-2xl border-2 p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <span id="resBadge" class="text-xs font-black uppercase px-2.5 py-1 rounded-lg">---</span>
-          <span id="resScore" class="text-xs font-bold">Riesgo: ---</span>
-        </div>
-        <h3 id="resTitulo" class="text-lg font-extrabold leading-snug">---</h3>
-
-        <div class="bg-slate-950/70 rounded-xl p-3 space-y-1.5 text-xs border border-slate-800/80">
-          <div class="flex justify-between"><span class="text-slate-400">Billetera / Banco detectado:</span><span id="detEntidad" class="font-bold text-emerald-400">---</span></div>
-          <div class="flex justify-between"><span class="text-slate-400">Monto detectado:</span><span id="detMonto" class="font-bold text-white">---</span></div>
-          <div class="flex justify-between"><span class="text-slate-400">ID Operación / COELSA:</span><span id="detOpId" class="font-mono text-slate-200 text-right max-w-[60%] truncate">---</span></div>
-          <div class="flex justify-between"><span class="text-slate-400">CUIT / CBU / Destino:</span><span id="detDestino" class="font-semibold text-slate-200 text-right max-w-[60%] truncate">---</span></div>
-          <div class="flex justify-between"><span class="text-slate-400">Origen archivo:</span><span id="detSoftware" class="text-slate-300 text-right max-w-[60%] truncate">---</span></div>
+          <span id="resScore" class="text-xs font-semibold text-slate-600 shrink-0 pt-0.5">Riesgo: ---</span>
         </div>
 
-        <div class="space-y-1.5">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Auditoría Técnica BCRA / Forense:</p>
-          <ul id="listaHallazgos" class="space-y-1 text-xs"></ul>
+        <!-- AVISO DESTACADO OBLIGATORIO -->
+        <div class="bg-slate-900 text-white rounded-xl px-3.5 py-3 flex items-center gap-2.5 text-sm font-medium">
+          <svg class="w-5 h-5 shrink-0 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          </svg>
+          <span>Confirmá que el dinero haya ingresado</span>
         </div>
 
-        <div id="boxEla" class="hidden pt-2 border-t border-slate-800/80 space-y-1">
-          <p class="text-[11px] text-slate-400">Mapa Forense ELA (zonas brillantes indican texto pegado o editado):</p>
-          <canvas id="canvasEla" class="w-full max-h-48 object-contain rounded-lg bg-black border border-slate-800"></canvas>
+        <!-- DATOS DEL COMPROBANTE -->
+        <div class="bg-slate-50 rounded-xl p-3.5 space-y-2.5 text-xs border border-slate-200">
+          <div class="flex justify-between gap-3">
+            <span class="text-slate-600 shrink-0">Billetera / Banco</span>
+            <span id="detEntidad" class="font-semibold text-slate-900 text-right break-words">---</span>
+          </div>
+          <div class="flex justify-between gap-3">
+            <span class="text-slate-600 shrink-0">Monto detectado</span>
+            <span id="detMonto" class="font-bold text-slate-900 text-right">---</span>
+          </div>
+          <div class="flex justify-between gap-3">
+            <span class="text-slate-600 shrink-0">ID Operación</span>
+            <span id="detOpId" class="font-mono text-slate-800 text-right break-all">---</span>
+          </div>
+          <div class="flex justify-between gap-3">
+            <span class="text-slate-600 shrink-0">CUIT / CBU / Destino</span>
+            <span id="detDestino" class="font-medium text-slate-800 text-right break-all">---</span>
+          </div>
+          <div class="flex justify-between gap-3">
+            <span class="text-slate-600 shrink-0">Origen archivo</span>
+            <span id="detSoftware" class="text-slate-700 text-right break-words">---</span>
+          </div>
         </div>
 
-        <button type="button" id="btnAprobarManual" onclick="registrarPagoEnCaja()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs py-3 rounded-xl">
-          ✅ Confirmar y Sumar a Caja
+        <!-- MOTIVOS EN LENGUAJE SIMPLE -->
+        <div class="space-y-2">
+          <p class="text-xs font-bold uppercase tracking-wide text-slate-600">Detalle de la revisión</p>
+          <ul id="listaHallazgos" class="space-y-1.5 text-xs leading-relaxed"></ul>
+        </div>
+
+        <!-- MAPA ELA -->
+        <div id="boxEla" class="hidden pt-3 border-t border-slate-200 space-y-1.5">
+          <p class="text-xs text-slate-600">Mapa de compresión de la imagen (zonas muy brillantes pueden indicar edición):</p>
+          <canvas id="canvasEla" class="w-full max-h-48 object-contain rounded-xl bg-slate-900 border border-slate-200"></canvas>
+        </div>
+
+        <button type="button" id="btnAprobarManual" onclick="registrarPagoEnCaja()" class="w-full min-h-[48px] bg-slate-900 hover:bg-blue-950 text-white font-semibold text-sm rounded-xl">
+          Confirmar y sumar a caja
         </button>
       </div>
+
+      <!-- ÚLTIMOS 3 ANÁLISIS (REUTILIZA historialCaja) -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-wide text-slate-600">Últimos análisis</h3>
+          <button type="button" onclick="cambiarTab('caja')" class="min-h-[36px] text-xs font-semibold text-blue-900 hover:underline px-1">Ver historial</button>
+        </div>
+        <div id="listaUltimosAnalisis" class="space-y-2"></div>
+      </div>
+
     </section>
 
     <!-- TAB 2: COBROS EN VIVO -->
     <section id="tabEnVivo" class="hidden space-y-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold">Monitor de Notificaciones Reales</h2>
-          <span id="estadoListenerBadge" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">Modo Mostrador</span>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-900">Monitor de notificaciones</h2>
+          <span id="estadoListenerBadge" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">Modo Mostrador</span>
         </div>
-        <p class="text-xs text-slate-400">
+        <p class="text-xs text-slate-600 leading-relaxed">
           Si este teléfono es el del <b>Dueño</b>, activá el permiso de lectura de cobros para reenviar automáticamente al mostrador cada transferencia recibida en Mercado Pago, MODO, Cuenta DNI, Ualá o Bancos (sin mostrar tu saldo).
         </p>
-        <div class="flex gap-2">
-          <button type="button" onclick="activarModoDueno()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl">
-            📲 Activar en Teléfono Dueño
+        <div class="flex flex-col sm:flex-row gap-2">
+          <button type="button" onclick="activarModoDueno()" class="flex-1 min-h-[48px] bg-slate-900 hover:bg-blue-950 text-white font-semibold text-xs py-2.5 px-3 rounded-xl">
+            Activar en teléfono dueño
           </button>
-          <button type="button" onclick="simularCobroPrueba()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs py-2.5 px-3 rounded-xl">
+          <button type="button" onclick="simularCobroPrueba()" class="min-h-[48px] bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 font-semibold text-xs py-2.5 px-4 rounded-xl">
             Probar alerta
           </button>
         </div>
       </div>
 
       <div class="space-y-2">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Últimas acreditaciones recibidas</h3>
+        <h3 class="text-xs font-bold uppercase tracking-wide text-slate-600">Últimas acreditaciones recibidas</h3>
         <div id="listaCobrosVivo" class="space-y-2">
-          <p class="text-xs text-slate-500 bg-slate-900/50 p-4 rounded-xl text-center">Esperando acreditaciones en tiempo real...</p>
+          <p class="text-xs text-slate-600 bg-white border border-slate-200 p-4 rounded-xl text-center">Esperando acreditaciones en tiempo real...</p>
         </div>
       </div>
     </section>
 
     <!-- TAB 3: CIERRE DE CAJA -->
     <section id="tabCaja" class="hidden space-y-4">
-      <div class="bg-gradient-to-br from-emerald-950 to-slate-900 border border-emerald-800/60 rounded-2xl p-4">
-        <p class="text-xs text-emerald-300 font-medium">Total Validado Hoy</p>
-        <h2 id="totalCajaHoy" class="text-3xl font-black text-white mt-1">$ 0,00</h2>
-        <p id="cantOperacionesHoy" class="text-xs text-slate-400 mt-1">0 operaciones registradas</p>
+      <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-sm">
+        <p class="text-xs text-slate-300 font-medium">Total validado hoy</p>
+        <h2 id="totalCajaHoy" class="text-3xl font-extrabold mt-1">$ 0,00</h2>
+        <p id="cantOperacionesHoy" class="text-xs text-slate-300 mt-1">0 operaciones registradas</p>
       </div>
 
       <div class="flex justify-between items-center">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Historial del turno</h3>
-        <button type="button" onclick="limpiarCajaHoy()" class="text-[11px] text-rose-400 hover:underline">Reiniciar turno</button>
+        <h3 class="text-xs font-bold uppercase tracking-wide text-slate-600">Historial del turno</h3>
+        <button type="button" onclick="limpiarCajaHoy()" class="min-h-[40px] px-2 text-xs font-semibold text-red-700 hover:underline">Reiniciar turno</button>
       </div>
       <div id="listaHistorialCaja" class="space-y-2"></div>
     </section>
 
   </main>
 
+  <!-- RECUADRO INFERIOR (BOTTOM SHEET) PARA CARGAR PDF O IMAGEN -->
+  <div id="panelCargaBackdrop" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-[1px] flex items-end justify-center" onclick="if (event.target === this) cerrarPanelCarga()">
+    <div class="sheet-up w-full max-w-lg bg-white rounded-t-3xl p-5 pb-7 space-y-4 shadow-2xl border-t border-slate-200">
+      <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Cargar comprobante</h3>
+          <p class="text-xs text-slate-600">Formatos aceptados: PDF, PNG, JPG o WEBP (máx. 5 MB)</p>
+        </div>
+        <button type="button" onclick="cerrarPanelCarga()" class="min-w-[44px] min-h-[44px] rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-2.5">
+        <label class="tap-target min-h-[56px] w-full bg-slate-900 hover:bg-blue-950 text-white font-semibold text-sm rounded-xl px-4 flex items-center justify-center gap-2.5 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z" />
+          </svg>
+          <span>Subir captura o PDF</span>
+          <input type="file" id="comprobantePago" accept="application/pdf,image/png,image/jpeg,image/webp" class="hidden" onchange="handleComprobantePago(event)" />
+        </label>
+
+        <label class="tap-target min-h-[56px] w-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-900 font-semibold text-sm rounded-xl px-4 flex items-center justify-center gap-2.5 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h4l2-2h6l2 2h4v12H3V7z" />
+            <circle cx="12" cy="13" r="3" />
+          </svg>
+          <span>Sacar foto al comprobante</span>
+          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleComprobantePago(event)" />
+        </label>
+      </div>
+
+      <button type="button" onclick="cerrarPanelCarga()" class="w-full min-h-[48px] text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">
+        Cancelar
+      </button>
+    </div>
+  </div>
+
   <!-- MODAL CONFIGURACIÓN DE COMERCIO -->
-  <div id="modalConfig" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 w-full max-w-md space-y-3">
-      <h2 class="text-base font-bold text-white">Datos Reales de tu Comercio</h2>
-      <p class="text-xs text-slate-400">Se usan para verificar que el cliente no transfiera a otra cuenta y para sincronizar dueño con mostrador.</p>
+  <div id="modalConfig" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 w-full max-w-md space-y-3 shadow-xl">
+      <h2 class="text-base font-bold text-slate-900">Datos de tu comercio</h2>
+      <p class="text-xs text-slate-600">Se usan para verificar que el cliente no transfiera a otra cuenta y para sincronizar dueño con mostrador.</p>
 
       <div>
-        <label class="text-[11px] text-slate-400">Código Único de Comercio (para vincular dispositivos)</label>
-        <input id="cfgCodigo" type="text" placeholder="Ej: KIOSCO-PALERMO-01" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white uppercase" />
+        <label class="text-xs font-medium text-slate-700">Código único de comercio</label>
+        <input id="cfgCodigo" type="text" placeholder="Ej: KIOSCO-PALERMO-01" class="w-full min-h-[48px] mt-1 bg-white border border-slate-300 rounded-xl px-3 text-sm text-slate-900 uppercase outline-none focus:border-blue-900" />
       </div>
       <div>
-        <label class="text-[11px] text-slate-400">Titular / Razón Social exacta</label>
-        <input id="cfgTitular" type="text" placeholder="Ej: Gabriel Igartua Palermo" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        <label class="text-xs font-medium text-slate-700">Titular / Razón social exacta</label>
+        <input id="cfgTitular" type="text" placeholder="Ej: Gabriel Igartua Palermo" class="w-full min-h-[48px] mt-1 bg-white border border-slate-300 rounded-xl px-3 text-sm text-slate-900 outline-none focus:border-blue-900" />
       </div>
       <div>
-        <label class="text-[11px] text-slate-400">Alias oficial</label>
-        <input id="cfgAlias" type="text" placeholder="Ej: palermo.tienda.mp" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        <label class="text-xs font-medium text-slate-700">Alias oficial</label>
+        <input id="cfgAlias" type="text" placeholder="Ej: palermo.tienda.mp" class="w-full min-h-[48px] mt-1 bg-white border border-slate-300 rounded-xl px-3 text-sm text-slate-900 outline-none focus:border-blue-900" />
       </div>
       <div>
-        <label class="text-[11px] text-slate-400">CBU / CVU (22 dígitos) o CUIT</label>
-        <input id="cfgCbu" type="text" placeholder="Ej: 0000003100012345678901" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        <label class="text-xs font-medium text-slate-700">CBU / CVU (22 dígitos) o CUIT</label>
+        <input id="cfgCbu" type="text" placeholder="Ej: 0000003100012345678901" class="w-full min-h-[48px] mt-1 bg-white border border-slate-300 rounded-xl px-3 text-sm text-slate-900 outline-none focus:border-blue-900" />
       </div>
 
       <div class="flex gap-2 pt-2">
-        <button type="button" onclick="cerrarModalConfig()" class="flex-1 bg-slate-800 text-slate-300 text-xs font-bold py-2.5 rounded-xl">Cancelar</button>
-        <button type="button" onclick="guardarConfig()" class="flex-1 bg-emerald-600 text-slate-950 text-xs font-black py-2.5 rounded-xl">Guardar Datos</button>
+        <button type="button" onclick="cerrarModalConfig()" class="flex-1 min-h-[48px] bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold rounded-xl">Cancelar</button>
+        <button type="button" onclick="guardarConfig()" class="flex-1 min-h-[48px] bg-slate-900 hover:bg-blue-950 text-white text-sm font-semibold rounded-xl">Guardar datos</button>
       </div>
     </div>
   </div>
@@ -549,20 +499,20 @@
       if (!el) return;
       el.classList.remove(
         "hidden",
-        "bg-rose-950/50", "text-rose-300", "border-rose-800",
-        "bg-amber-950/50", "text-amber-300", "border-amber-800",
-        "bg-emerald-950/50", "text-emerald-300", "border-emerald-800",
-        "bg-slate-950", "text-slate-300", "border-slate-800"
+        "bg-red-50", "text-red-800", "border-red-200",
+        "bg-amber-50", "text-amber-800", "border-amber-200",
+        "bg-green-50", "text-green-800", "border-green-200",
+        "bg-slate-100", "text-slate-700", "border-slate-200"
       );
       el.classList.add("border");
       if (tipo === "error") {
-        el.classList.add("bg-rose-950/50", "text-rose-300", "border-rose-800");
+        el.classList.add("bg-red-50", "text-red-800", "border-red-200");
       } else if (tipo === "warn") {
-        el.classList.add("bg-amber-950/50", "text-amber-300", "border-amber-800");
+        el.classList.add("bg-amber-50", "text-amber-800", "border-amber-200");
       } else if (tipo === "success") {
-        el.classList.add("bg-emerald-950/50", "text-emerald-300", "border-emerald-800");
+        el.classList.add("bg-green-50", "text-green-800", "border-green-200");
       } else {
-        el.classList.add("bg-slate-950", "text-slate-300", "border-slate-800");
+        el.classList.add("bg-slate-100", "text-slate-700", "border-slate-200");
       }
       el.textContent = mensaje;
     }
@@ -682,7 +632,7 @@
         mostrarSubPantalla("login");
         showAlert(
           "auth-alert",
-          "✅ Cuenta creada correctamente. Estado: Cuenta sin verificar (aguardando alta del administrador).",
+          "Cuenta creada correctamente. Estado: Cuenta sin verificar (aguardando alta del administrador).",
           "warn"
         );
         mostrarPantalla("auth");
@@ -838,9 +788,18 @@
       ['escaner', 'envivo', 'caja'].forEach(t => {
         document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
       });
-      document.getElementById('btnTabEscaner').className = tab === 'escaner' ? 'py-3 tab-active' : 'py-3';
-      document.getElementById('btnTabEnVivo').className = tab === 'envivo' ? 'py-3 tab-active' : 'py-3';
-      document.getElementById('btnTabCaja').className = tab === 'caja' ? 'py-3 tab-active' : 'py-3';
+      document.getElementById('btnTabEscaner').className = tab === 'escaner' ? 'tab-btn tab-active px-1' : 'tab-btn px-1';
+      document.getElementById('btnTabEnVivo').className = tab === 'envivo' ? 'tab-btn tab-active px-1' : 'tab-btn px-1';
+      document.getElementById('btnTabCaja').className = tab === 'caja' ? 'tab-btn tab-active px-1' : 'tab-btn px-1';
+    };
+
+    window.abrirPanelCarga = () => {
+      document.getElementById('comprobantePagoError').classList.add('hidden');
+      document.getElementById('panelCargaBackdrop').classList.remove('hidden');
+    };
+
+    window.cerrarPanelCarga = () => {
+      document.getElementById('panelCargaBackdrop').classList.add('hidden');
     };
 
     window.abrirModalConfig = () => document.getElementById('modalConfig').classList.remove('hidden');
@@ -864,8 +823,8 @@
 
       const { habilitado } = await plugin.verificarPermiso();
       if (habilitado) {
-        document.getElementById('estadoListenerBadge').textContent = '🟢 Escuchando cobros (Dueño)';
-        document.getElementById('estadoListenerBadge').className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold';
+        document.getElementById('estadoListenerBadge').textContent = 'Escuchando (Dueño)';
+        document.getElementById('estadoListenerBadge').className = 'text-[11px] px-2.5 py-1 rounded-lg bg-green-100 text-green-800 font-semibold';
       }
 
       plugin.addListener('cobroDetectado', async (data) => {
@@ -924,19 +883,20 @@
         const hora = new Date(val.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
 
         const item = document.createElement('div');
-        item.className = 'bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between';
+        item.className = 'bg-white border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-2 shadow-sm';
 
         const infoDiv = document.createElement('div');
+        infoDiv.className = 'min-w-0';
         const pMonto = document.createElement('p');
-        pMonto.className = 'text-sm font-black text-emerald-400';
+        pMonto.className = 'text-sm font-bold text-slate-900';
         pMonto.textContent = val.monto || '$ 0';
 
         const pDet = document.createElement('p');
-        pDet.className = 'text-xs text-slate-300';
+        pDet.className = 'text-xs text-slate-700 break-words';
         pDet.textContent = val.detalle || '';
 
         const pMeta = document.createElement('p');
-        pMeta.className = 'text-[10px] text-slate-500';
+        pMeta.className = 'text-[11px] text-slate-500 mt-0.5';
         pMeta.textContent = `${val.app || 'App'} • ${hora} hs`;
 
         infoDiv.appendChild(pMonto);
@@ -944,7 +904,7 @@
         infoDiv.appendChild(pMeta);
 
         const badge = document.createElement('span');
-        badge.className = 'text-xs bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded-lg font-bold';
+        badge.className = 'text-[11px] bg-green-50 text-green-800 border border-green-200 px-2 py-1 rounded-lg font-bold shrink-0';
         badge.textContent = 'OK';
 
         item.appendChild(infoDiv);
@@ -965,7 +925,6 @@
     // MOTOR DE VALIDACIÓN MATEMÁTICA BCRA / AFIP / COELSA (UNIVERSAL ARGENTINA)
     // =========================================================================
 
-    // 1. Validador matemático oficial Módulo 11 para CUIT / CUIL de 11 dígitos
     function validarCuitModulo11(cuitStr) {
       const limpio = (cuitStr || '').replace(/\D/g, '');
       if (limpio.length !== 11) return false;
@@ -982,19 +941,16 @@
       return digitoVerificador === parseInt(limpio[10], 10);
     }
 
-    // 2. Validador matemático oficial de CBU / CVU de 22 dígitos (dos bloques verificadores)
     function validarCbuCvu(cbuStr) {
       const limpio = (cbuStr || '').replace(/\D/g, '');
       if (limpio.length !== 22) return false;
 
-      // Bloque 1: posiciones 0..6 verificadas por posición 7
       const w1 = [7, 1, 3, 9, 7, 1, 3];
       let s1 = 0;
       for (let i = 0; i < 7; i++) s1 += parseInt(limpio[i], 10) * w1[i];
       const dv1 = (10 - (s1 % 10)) % 10;
       if (dv1 !== parseInt(limpio[7], 10)) return false;
 
-      // Bloque 2: posiciones 8..20 verificadas por posición 21
       const w2 = [3, 9, 7, 1, 3, 9, 7, 1, 3, 9, 7, 1, 3];
       let s2 = 0;
       for (let i = 0; i < 13; i++) s2 += parseInt(limpio[8 + i], 10) * w2[i];
@@ -1002,7 +958,6 @@
       return dv2 === parseInt(limpio[21], 10);
     }
 
-    // 3. Identificador de Entidad emisora/receptora por CBU/CVU o texto
     function detectarEntidadDesdeCbu(cbu22) {
       if (!cbu22 || cbu22.length !== 22) return null;
       if (cbu22.startsWith('000000')) {
@@ -1034,19 +989,16 @@
     }
 
     function parsearComprobanteUniversal(texto) {
-      // Monto argentino ($ 12.345,67 o $ 12.345)
       const matchMonto = texto.match(/\$\s?([\d]{1,3}(?:\.\d{3})*(?:,\d{2})?|[\d]+(?:,\d{2})?)/);
       const monto = matchMonto ? matchMonto[1] : null;
-      const formatoMontoMal = /\$\s?[\d]+\.\d{2}\b/.test(texto); // Ej: $ 1500.00 en vez de coma decimal
+      const formatoMontoMal = /\$\s?[\d]+\.\d{2}\b/.test(texto);
 
-      // Código COELSA (22 caracteres alfanuméricos empezando con letra, ej E...) o ID Operación
       const matchCoelsa = texto.match(/\b([A-Z][A-Z0-9]{21})\b/);
       const matchOpNum = texto.match(/(?:operaci[oó]n|referencia|c[oó]digo|coelsa|id|comprobante|transacci[oó]n)[^\dA-Z]{0,12}([A-Z0-9]{8,24})/i)
                       || texto.match(/\b(\d{10,14})\b/);
       const opId = matchCoelsa ? matchCoelsa[1] : (matchOpNum ? matchOpNum[1].replace(/[^A-Z0-9]/gi, '') : null);
       const esCoelsa22 = Boolean(matchCoelsa);
 
-      // Todos los CUIT / CUIL presentes (con o sin guiones: 20-12345678-9 o 20123456789)
       const matchesCuit = [...texto.matchAll(/\b(20|23|24|27|30|33|34)[-\s]?(\d{8})[-\s]?(\d)\b/g)];
       const cuits = matchesCuit.map(m => ({
         raw: `${m[1]}-${m[2]}-${m[3]}`,
@@ -1054,7 +1006,6 @@
         valido: validarCuitModulo11(`${m[1]}${m[2]}${m[3]}`)
       }));
 
-      // Todos los CBU / CVU de 22 dígitos
       const matchesCbu = [...texto.matchAll(/\b(\d{22})\b/g)];
       const cbus = matchesCbu.map(m => ({
         num: m[1],
@@ -1063,7 +1014,6 @@
         esCvu: m[1].startsWith('000000')
       }));
 
-      // Pilares obligatorios BCRA (Transferencias 3.0)
       const tieneFechaHora = /(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}|\d{1,2}\s+de\s+[a-z]+|\d{1,2}:\d{2}\s*(?:hs|h)?)/i.test(texto);
       const tieneOrigen = /\b(de|origen|ordenante|pagador|desde)\b/i.test(texto);
       const tieneDestino = /\b(para|destino|destinatario|beneficiario|titular|alias|cbu|cvu)\b/i.test(texto);
@@ -1090,12 +1040,31 @@
       };
     }
 
+    function setPreviewCarga(file) {
+      const imgEl = document.getElementById('previewCargaImg');
+      const pdfEl = document.getElementById('previewCargaPdf');
+      if (file.type === 'application/pdf') {
+        imgEl.classList.add('hidden');
+        imgEl.src = '';
+        pdfEl.classList.remove('hidden');
+      } else {
+        pdfEl.classList.add('hidden');
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          imgEl.src = ev.target.result;
+          imgEl.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
     window.procesarArchivo = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
 
       const boxProg = document.getElementById('boxProgreso');
       const boxRes = document.getElementById('boxResultado');
+      setPreviewCarga(file);
       boxProg.classList.remove('hidden');
       boxRes.classList.add('hidden');
       actualizarProgreso('Iniciando inspección forense BCRA...', 15);
@@ -1117,9 +1086,9 @@
 
           if (/canva|photoshop|illustrator|ilovepdf|smallpdf|word|libreoffice|corel|gimp|picsart|fpdf/i.test(productor)) {
             puntosRiesgo += 75;
-            hallazgos.push({ tipo: 'rojo', msg: `🚨 PDF creado o editado con herramienta externa (${productor}).` });
+            hallazgos.push({ tipo: 'rojo', msg: `PDF creado o editado con herramienta externa (${productor}).` });
           } else if (productor) {
-            hallazgos.push({ tipo: 'verde', msg: `✅ Generador PDF oficial de servidor: ${productor}` });
+            hallazgos.push({ tipo: 'verde', msg: `Generador PDF oficial de servidor: ${productor}` });
           }
 
           for (let i = 1; i <= Math.min(pdf.numPages, 2); i++) {
@@ -1133,9 +1102,9 @@
           const elaRes = await analizarELA(file);
           if (elaRes.anomaliaAlta) {
             puntosRiesgo += 40;
-            hallazgos.push({ tipo: 'amarillo', msg: '⚠️ Compresión desigual en píxeles (posible edición sobre monto, fecha o nombre).' });
+            hallazgos.push({ tipo: 'amarillo', msg: 'Compresión desigual en píxeles (posible edición sobre monto, fecha o nombre).' });
           } else {
-            hallazgos.push({ tipo: 'verde', msg: '✅ Compresión de imagen uniforme (sin parches evidentes).' });
+            hallazgos.push({ tipo: 'verde', msg: 'Compresión de imagen uniforme (sin parches evidentes).' });
           }
 
           actualizarProgreso('Extrayendo texto con OCR en el dispositivo...', 55);
@@ -1151,12 +1120,12 @@
         // A. Validación de Monto y formato numérico argentino
         if (!datos.monto) {
           puntosRiesgo += 30;
-          hallazgos.push({ tipo: 'amarillo', msg: '⚠️ No se detectó un monto claro con símbolo $.' });
+          hallazgos.push({ tipo: 'amarillo', msg: 'No se detectó un monto claro con símbolo $.' });
         } else if (datos.formatoMontoMal) {
           puntosRiesgo += 45;
-          hallazgos.push({ tipo: 'rojo', msg: '🚨 Formato de monto inválido (usa punto decimal en vez de coma argentina).' });
+          hallazgos.push({ tipo: 'rojo', msg: 'Formato de monto inválido (usa punto decimal en vez de coma argentina).' });
         } else {
-          hallazgos.push({ tipo: 'verde', msg: `✅ Monto con formato moneda válido ($ ${datos.monto}).` });
+          hallazgos.push({ tipo: 'verde', msg: `Monto con formato moneda válido ($ ${datos.monto}).` });
         }
 
         // B. Validación matemática de CUIT/CUIL (Módulo 11)
@@ -1166,17 +1135,17 @@
             puntosRiesgo += 85;
             hallazgos.push({
               tipo: 'rojo',
-              msg: `🚨 CUIT/CUIL FALSO (falla dígito verificador Módulo 11): ${invalidos.map(i => i.raw).join(', ')}.`
+              msg: `CUIT/CUIL inválido (falla dígito verificador): ${invalidos.map(i => i.raw).join(', ')}.`
             });
           } else {
             hallazgos.push({
               tipo: 'verde',
-              msg: `✅ CUIT/CUIL matemáticamente válido (${datos.cuits.map(c => c.raw).join(', ')}).`
+              msg: `CUIT/CUIL matemáticamente válido (${datos.cuits.map(c => c.raw).join(', ')}).`
             });
           }
         } else {
           puntosRiesgo += 15;
-          hallazgos.push({ tipo: 'amarillo', msg: 'ℹ️ No se detectó CUIT/CUIL de 11 dígitos legible (o está enmascarado con asteriscos).' });
+          hallazgos.push({ tipo: 'amarillo', msg: 'No se detectó CUIT/CUIL de 11 dígitos legible.' });
         }
 
         // C. Validación matemática de CBU/CVU (22 dígitos) y Entidad BCRA
@@ -1186,11 +1155,11 @@
             puntosRiesgo += 85;
             hallazgos.push({
               tipo: 'rojo',
-              msg: `🚨 CBU/CVU ADULTERADO (falla suma de verificación BCRA): ${cbusInvalidos[0].num}.`
+              msg: `CBU/CVU adulterado (falla verificación BCRA): ${cbusInvalidos[0].num}.`
             });
           } else {
             const infoEntidades = datos.cbus.map(c => `${c.esCvu ? 'CVU' : 'CBU'} válido (${c.entidad})`).join(' • ');
-            hallazgos.push({ tipo: 'verde', msg: `✅ ${infoEntidades}.` });
+            hallazgos.push({ tipo: 'verde', msg: `${infoEntidades}.` });
           }
         }
 
@@ -1203,13 +1172,13 @@
           const coincideTitular = configComercio.titular && textoNorm.includes(configComercio.titular.toLowerCase().split(' ')[0]);
 
           if (coincideCbu || coincideAlias || coincideTitular) {
-            hallazgos.push({ tipo: 'verde', msg: '✅ El destinatario coincide exactamente con los datos de tu comercio.' });
+            hallazgos.push({ tipo: 'verde', msg: 'El destinatario coincide con los datos de tu comercio.' });
           } else {
             puntosRiesgo += 65;
-            hallazgos.push({ tipo: 'rojo', msg: '🚨 ALERTA DE DESTINO: El CBU, Alias o Titular NO coincide con tu comercio.' });
+            hallazgos.push({ tipo: 'rojo', msg: 'El CBU, Alias o Titular no coincide con tu comercio.' });
           }
         } else {
-          hallazgos.push({ tipo: 'amarillo', msg: 'ℹ️ Configurá tu CBU/Alias en "⚙️ Comercio" para verificar que el dinero venga a tu cuenta.' });
+          hallazgos.push({ tipo: 'amarillo', msg: 'Configurá tu CBU/Alias en "Comercio" para validar el destinatario.' });
         }
 
         // E. Validación de Código COELSA / Operación y detección de patrones truchos o duplicados
@@ -1217,7 +1186,7 @@
           const esPatronTrucho = /^([0-9])\1{5,}$|^(123456|654321|12345678|abcdef)/i.test(datos.opId);
           if (esPatronTrucho) {
             puntosRiesgo += 90;
-            hallazgos.push({ tipo: 'rojo', msg: `🚨 ID de operación con patrón simulado (${datos.opId}).` });
+            hallazgos.push({ tipo: 'rojo', msg: `ID de operación con patrón simulado (${datos.opId}).` });
           } else {
             const codigo = configComercio.codigo || 'DEMO-LOCAL';
             const opRef = ref(db, `veripago/${codigo}/operaciones_usadas/${datos.opId}`);
@@ -1225,22 +1194,22 @@
             if (snap.exists()) {
               const previo = snap.val();
               puntosRiesgo += 95;
-              hallazgos.push({ tipo: 'rojo', msg: `🚨 COMPROBANTE REUTILIZADO: Este ID (${datos.opId}) ya se usó el ${new Date(previo.fecha).toLocaleString('es-AR')}.` });
+              hallazgos.push({ tipo: 'rojo', msg: `Comprobante reutilizado: este ID (${datos.opId}) ya se usó el ${new Date(previo.fecha).toLocaleString('es-AR')}.` });
             } else {
               hallazgos.push({
                 tipo: 'verde',
                 msg: datos.esCoelsa22
-                  ? `✅ Código COELSA de 22 caracteres válido y único (${datos.opId}).`
-                  : `✅ ID de operación único (${datos.opId}), nunca antes registrado.`
+                  ? `Código COELSA válido y único (${datos.opId}).`
+                  : `ID de operación único (${datos.opId}), nunca antes registrado.`
               });
             }
           }
         } else {
           puntosRiesgo += 25;
-          hallazgos.push({ tipo: 'amarillo', msg: '⚠️ No se detectó código COELSA ni número de operación legible.' });
+          hallazgos.push({ tipo: 'amarillo', msg: 'No se detectó código COELSA ni número de operación legible.' });
         }
 
-        // F. Checklist de estructura obligatoria BCRA (Transferencias 3.0)
+        // F. Checklist de estructura obligatoria BCRA
         const faltantesBcra = [];
         if (!datos.tieneFechaHora) faltantesBcra.push('Fecha/Hora');
         if (!datos.tieneOrigen) faltantesBcra.push('Origen (De)');
@@ -1249,23 +1218,23 @@
           puntosRiesgo += 25 * faltantesBcra.length;
           hallazgos.push({
             tipo: 'amarillo',
-            msg: `⚠️ Faltan campos obligatorios del estándar BCRA: ${faltantesBcra.join(', ')}.`
+            msg: `Faltan campos del estándar BCRA: ${faltantesBcra.join(', ')}.`
           });
         } else {
           hallazgos.push({
             tipo: 'verde',
-            msg: `✅ Estructura completa BCRA (Fecha/Hora, Origen, Destino${datos.tieneMotivo ? ' y Motivo' : ''}).`
+            msg: `Estructura completa BCRA (Fecha/Hora, Origen, Destino${datos.tieneMotivo ? ' y Motivo' : ''}).`
           });
         }
 
         // G. Palabras clave de apps simuladoras
         if (/comprobante de prueba|simulador|sin validez|apk|demo|transferencia falsa/i.test(textoExtraido)) {
           puntosRiesgo += 100;
-          hallazgos.push({ tipo: 'rojo', msg: '🚨 Texto asociado a simulador de transferencias detectado.' });
+          hallazgos.push({ tipo: 'rojo', msg: 'Texto asociado a simulador de transferencias detectado.' });
         }
 
         actualizarProgreso('Listo', 100);
-        setTimeout(() => boxProg.classList.add('hidden'), 300);
+        setTimeout(() => boxProg.classList.add('hidden'), 250);
 
         ultimoAnalisis = {
           ...datos,
@@ -1277,9 +1246,11 @@
 
       } catch (err) {
         boxProg.classList.add('hidden');
-        alert('Error al procesar el archivo: ' + err.message);
+        const errorEl = document.getElementById('comprobantePagoError');
+        errorEl.textContent = 'Error al procesar el archivo: ' + err.message;
+        errorEl.classList.remove('hidden');
       } finally {
-        if (e.target.id !== 'comprobantePago') e.target.value = '';
+        e.target.value = '';
       }
     };
 
@@ -1336,23 +1307,31 @@
       const box = document.getElementById('boxResultado');
       const badge = document.getElementById('resBadge');
       const titulo = document.getElementById('resTitulo');
-      box.classList.remove('hidden', 'border-emerald-500', 'bg-emerald-950/30', 'border-amber-500', 'bg-amber-950/30', 'border-rose-500', 'bg-rose-950/30');
+      const iconBox = document.getElementById('resIcon');
+
+      box.classList.remove('hidden', 'border-green-300', 'border-amber-300', 'border-red-300');
 
       if (res.puntosRiesgo >= 50) {
-        box.classList.add('border-rose-500', 'bg-rose-950/30');
-        badge.className = 'text-xs font-black uppercase px-2.5 py-1 rounded-lg bg-rose-500 text-white';
-        badge.textContent = '🚨 ALERTA DE FRAUDE';
-        titulo.textContent = 'NO ENTREGAR MERCADERÍA - Revisar acreditación real';
+        box.classList.add('border-red-300');
+        iconBox.className = 'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-red-100 text-red-700';
+        iconBox.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+        badge.className = 'inline-block text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded mb-1 bg-red-100 text-red-800';
+        badge.textContent = 'Alerta alta';
+        titulo.textContent = 'Posible falsificación';
       } else if (res.puntosRiesgo >= 20) {
-        box.classList.add('border-amber-500', 'bg-amber-950/30');
-        badge.className = 'text-xs font-black uppercase px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950';
-        badge.textContent = '⚠️ PRECAUCIÓN';
-        titulo.textContent = 'Verificar en Cobros en Vivo antes de entregar';
+        box.classList.add('border-amber-300');
+        iconBox.className = 'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-amber-100 text-amber-700';
+        iconBox.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>`;
+        badge.className = 'inline-block text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded mb-1 bg-amber-100 text-amber-800';
+        badge.textContent = 'Precaución';
+        titulo.textContent = 'Revisar';
       } else {
-        box.classList.add('border-emerald-500', 'bg-emerald-950/30');
-        badge.className = 'text-xs font-black uppercase px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950';
-        badge.textContent = '✅ ESTRUCTURA ÍNTEGRA';
-        titulo.textContent = 'Comprobante válido según estándar BCRA y sin duplicados';
+        box.classList.add('border-green-300');
+        iconBox.className = 'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-green-100 text-green-700';
+        iconBox.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+        badge.className = 'inline-block text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded mb-1 bg-green-100 text-green-800';
+        badge.textContent = 'Verificado';
+        titulo.textContent = 'Sin señales de alteración';
       }
 
       document.getElementById('resScore').textContent = `Riesgo: ${Math.min(100, res.puntosRiesgo)}%`;
@@ -1366,8 +1345,11 @@
       ul.innerHTML = '';
       res.hallazgos.forEach(h => {
         const li = document.createElement('li');
-        li.className = h.tipo === 'rojo' ? 'text-rose-300 font-semibold' :
-                       h.tipo === 'amarillo' ? 'text-amber-300' : 'text-emerald-300';
+        li.className = h.tipo === 'rojo'
+          ? 'text-red-800 bg-red-50 border border-red-100 rounded-lg px-2.5 py-1.5 font-medium'
+          : h.tipo === 'amarillo'
+            ? 'text-amber-900 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5'
+            : 'text-green-900 bg-green-50 border border-green-100 rounded-lg px-2.5 py-1.5';
         li.textContent = h.msg;
         ul.appendChild(li);
       });
@@ -1386,52 +1368,123 @@
       }
 
       const numMonto = parseFloat((ultimoAnalisis.monto || '0').replace(/\./g, '').replace(',', '.')) || 0;
+      const estadoLabel = ultimoAnalisis.puntosRiesgo >= 50
+        ? 'Posible falsificación'
+        : ultimoAnalisis.puntosRiesgo >= 20
+          ? 'Revisar'
+          : 'Sin señales de alteración';
+
       historialCaja.unshift({
         monto: numMonto,
         montoStr: ultimoAnalisis.monto || '0,00',
         opId: ultimoAnalisis.opId || 'Manual',
+        estado: estadoLabel,
         hora: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
       });
       localStorage.setItem('veripago_caja', JSON.stringify(historialCaja));
       renderCaja();
-      alert('✅ Operación registrada en caja y bloqueada contra reutilización.');
+      alert('Operación registrada en caja y bloqueada contra reutilización.');
     };
+
+    function badgeEstadoHtml(estado) {
+      if (estado === 'Posible falsificación') {
+        return { cls: 'bg-red-100 text-red-800', txt: 'Posible falsificación' };
+      }
+      if (estado === 'Revisar') {
+        return { cls: 'bg-amber-100 text-amber-800', txt: 'Revisar' };
+      }
+      return { cls: 'bg-green-100 text-green-800', txt: 'Sin señales' };
+    }
+
+    function renderUltimosTres() {
+      const cont = document.getElementById('listaUltimosAnalisis');
+      if (!cont) return;
+      cont.innerHTML = '';
+
+      const ultimos = historialCaja.slice(0, 3);
+      if (!ultimos.length) {
+        const empty = document.createElement('p');
+        empty.className = 'text-xs text-slate-500 text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200';
+        empty.textContent = 'Todavía no hay análisis registrados.';
+        cont.appendChild(empty);
+        return;
+      }
+
+      ultimos.forEach(op => {
+        const div = document.createElement('div');
+        div.className = 'bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center gap-2';
+
+        const left = document.createElement('div');
+        left.className = 'min-w-0';
+        const pM = document.createElement('p');
+        pM.className = 'text-sm font-bold text-slate-900';
+        pM.textContent = `$ ${op.montoStr}`;
+        const pMeta = document.createElement('p');
+        pMeta.className = 'text-[11px] text-slate-600 truncate';
+        pMeta.textContent = `${op.hora} hs • ID: ${op.opId}`;
+        left.appendChild(pM);
+        left.appendChild(pMeta);
+
+        const b = badgeEstadoHtml(op.estado);
+        const pill = document.createElement('span');
+        pill.className = `text-[11px] font-semibold px-2 py-1 rounded-lg shrink-0 ${b.cls}`;
+        pill.textContent = b.txt;
+
+        div.appendChild(left);
+        div.appendChild(pill);
+        cont.appendChild(div);
+      });
+    }
 
     function renderCaja() {
       const total = historialCaja.reduce((acc, item) => acc + item.monto, 0);
       document.getElementById('totalCajaHoy').textContent = `$ ${total.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
       document.getElementById('cantOperacionesHoy').textContent = `${historialCaja.length} operaciones registradas`;
 
+      renderUltimosTres();
+
       const cont = document.getElementById('listaHistorialCaja');
       cont.innerHTML = '';
       if (!historialCaja.length) {
         const empty = document.createElement('p');
-        empty.className = 'text-xs text-slate-500 text-center py-4';
-        empty.textContent = 'Sin operaciones hoy.';
+        empty.className = 'text-xs text-slate-600 text-center py-6 bg-white border border-slate-200 rounded-xl';
+        empty.textContent = 'Sin operaciones registradas hoy.';
         cont.appendChild(empty);
         return;
       }
 
       historialCaja.forEach(op => {
         const div = document.createElement('div');
-        div.className = 'bg-slate-900 border border-slate-800 rounded-xl p-3 flex justify-between items-center text-xs';
+        div.className = 'bg-white border border-slate-200 rounded-xl p-3.5 flex justify-between items-center gap-2 shadow-sm';
 
         const left = document.createElement('div');
+        left.className = 'min-w-0';
         const pM = document.createElement('p');
-        pM.className = 'font-bold text-white';
+        pM.className = 'text-sm font-bold text-slate-900';
         pM.textContent = `$ ${op.montoStr}`;
         const pId = document.createElement('p');
-        pId.className = 'text-[10px] text-slate-400';
+        pId.className = 'text-[11px] text-slate-600 break-all';
         pId.textContent = `ID: ${op.opId}`;
         left.appendChild(pM);
         left.appendChild(pId);
 
-        const spanHora = document.createElement('span');
-        spanHora.className = 'text-slate-400';
+        const right = document.createElement('div');
+        right.className = 'text-right shrink-0 space-y-1';
+        const spanHora = document.createElement('p');
+        spanHora.className = 'text-[11px] text-slate-600 font-medium';
         spanHora.textContent = `${op.hora} hs`;
+        right.appendChild(spanHora);
+
+        if (op.estado) {
+          const b = badgeEstadoHtml(op.estado);
+          const pill = document.createElement('span');
+          pill.className = `inline-block text-[10px] font-semibold px-2 py-0.5 rounded ${b.cls}`;
+          pill.textContent = b.txt;
+          right.appendChild(pill);
+        }
 
         div.appendChild(left);
-        div.appendChild(spanHora);
+        div.appendChild(right);
         cont.appendChild(div);
       });
     }
@@ -1446,21 +1499,9 @@
       document.getElementById('txtProgreso').textContent = txt;
       document.getElementById('pctProgreso').textContent = `${pct}%`;
       document.getElementById('barProgreso').style.width = `${pct}%`;
-
-      const logBox = document.getElementById('cyberLogBox');
-      if (logBox) {
-        if (pct <= 15) {
-          logBox.innerHTML = '';
-        }
-        const line = document.createElement('div');
-        const hora = new Date().toLocaleTimeString('es-AR', { hour12: false });
-        line.textContent = `[${hora}] > ${txt}`;
-        logBox.appendChild(line);
-        logBox.scrollTop = logBox.scrollHeight;
-      }
     }
 
-    // --- Comprobante de Pago Handlers (Integrado con el Escáner Forense) ---
+    // --- Handlers de validación de archivo antes de analizar ---
     const MAX_FILE_SIZE_MB = 5;
     const ACCEPTED_FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
 
@@ -1468,83 +1509,35 @@
       const errorEl = document.getElementById('comprobantePagoError');
       errorEl.textContent = mensaje;
       errorEl.classList.remove('hidden');
-      limpiarSeleccionComprobante();
     }
 
     function ocultarErrorComprobante() {
       document.getElementById('comprobantePagoError').classList.add('hidden');
     }
 
-    function limpiarSeleccionComprobante() {
-      document.getElementById('comprobantePagoNombre').textContent = 'Selecciona un archivo...';
-      document.getElementById('comprobantePagoPreviewContainer').classList.add('hidden');
-      const img = document.getElementById('comprobantePagoPreview');
-      img.src = '';
-      img.classList.add('hidden');
-      document.getElementById('comprobantePagoNombreSeleccionado').textContent = '';
-      document.getElementById('comprobantePago').value = '';
-    }
-
-    window.quitarComprobantePago = function () {
-      limpiarSeleccionComprobante();
-      ocultarErrorComprobante();
-      document.getElementById('boxResultado').classList.add('hidden');
-    };
-
     window.handleComprobantePago = function (event) {
       ocultarErrorComprobante();
       const file = event.target.files[0];
-      if (!file) {
-        limpiarSeleccionComprobante();
-        return;
-      }
+      if (!file) return;
 
       if (!ACCEPTED_FILE_TYPES.includes(file.type)) {
+        cerrarPanelCarga();
         mostrarErrorComprobante('Tipo de archivo no permitido. Solo se aceptan PDF, PNG, JPG o WEBP.');
+        event.target.value = '';
         return;
       }
 
       const fileSizeMB = file.size / 1024 / 1024;
       if (fileSizeMB > MAX_FILE_SIZE_MB) {
+        cerrarPanelCarga();
         mostrarErrorComprobante(`El archivo excede el tamaño máximo permitido (${MAX_FILE_SIZE_MB} MB).`);
+        event.target.value = '';
         return;
       }
 
-      document.getElementById('comprobantePagoNombre').textContent = file.name;
-      document.getElementById('comprobantePagoNombreSeleccionado').textContent = file.name;
-      document.getElementById('comprobantePagoPreviewContainer').classList.remove('hidden');
-
-      const previewImgEl = document.getElementById('comprobantePagoPreview');
-      if (file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = function (e) {
-          previewImgEl.src = e.target.result;
-          previewImgEl.classList.remove('hidden');
-        };
-        reader.readAsDataURL(file);
-      } else {
-        previewImgEl.src = '';
-        previewImgEl.classList.add('hidden');
-      }
-
+      cerrarPanelCarga();
       window.procesarArchivo(event);
     };
-
-    // Efecto ripple táctil en todos los botones y labels clickeables
-    document.addEventListener('click', (e) => {
-      const target = e.target.closest('button, label.cursor-pointer');
-      if (!target || target.disabled) return;
-      const circle = document.createElement('span');
-      const diameter = Math.max(target.clientWidth, target.clientHeight);
-      const radius = diameter / 2;
-      const rect = target.getBoundingClientRect();
-      circle.style.width = circle.style.height = `${diameter}px`;
-      circle.style.left = `${e.clientX - rect.left - radius}px`;
-      circle.style.top = `${e.clientY - rect.top - radius}px`;
-      circle.className = 'ripple-fx';
-      target.querySelector('.ripple-fx')?.remove();
-      target.appendChild(circle);
-    });
   </script>
 </body>
 </html>
