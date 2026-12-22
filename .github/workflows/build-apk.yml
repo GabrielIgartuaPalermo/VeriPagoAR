@@ -34,8 +34,9 @@ jobs:
       - name: Calcular versión Beta automáticamente
         id: version
         run: |
-          # Ajustá este número si querés que el próximo push sea exactamente Beta 1:
-          # (Ej: si github.run_number ya va por 12, poné BETA_OFFSET=11 para que 12 - 11 = 1)
+          # Ajustá BETA_OFFSET al número de la última corrida en Actions
+          # para que el próximo push sea exactamente Beta 1.
+          # Ej: si tu última corrida fue la #10, poné BETA_OFFSET=10.
           BETA_OFFSET=0
           BETA_NUM=$(( ${{ github.run_number }} - BETA_OFFSET ))
           if [ "$BETA_NUM" -lt 1 ]; then BETA_NUM=1; fi
@@ -43,10 +44,12 @@ jobs:
           NEW_CODE=$((100 + ${{ github.run_number }}))
           VERSION_NAME="Beta ${BETA_NUM}"
           TAG_NAME="beta-${BETA_NUM}"
+          APK_NAME="VeriPagoAR-Beta-${BETA_NUM}.apk"
 
           echo "beta_num=$BETA_NUM" >> $GITHUB_OUTPUT
           echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
           echo "tag_name=$TAG_NAME" >> $GITHUB_OUTPUT
+          echo "apk_name=$APK_NAME" >> $GITHUB_OUTPUT
 
           sed -i -E "s/(versionCode[[:space:]]*=*[[:space:]]*)[0-9]+/\1$NEW_CODE/g" android/app/build.gradle
           sed -i -E "s/(versionName[[:space:]]*=*[[:space:]]*\")[^\"]+\"/\1$VERSION_NAME\"/g" android/app/build.gradle
@@ -59,18 +62,22 @@ jobs:
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/veripagoar.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease
 
+      - name: Renombrar APK con la versión Beta
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "android/app/build/outputs/apk/release/${{ steps.version.outputs.apk_name }}"
+
       - name: Subir APK generado (Artifact)
         uses: actions/upload-artifact@v4
         with:
           name: VeriPagoAR-${{ steps.version.outputs.tag_name }}
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: android/app/build/outputs/apk/release/${{ steps.version.outputs.apk_name }}
 
       - name: Publicar lanzamiento en Releases
         uses: softprops/action-gh-release@v2
@@ -79,6 +86,6 @@ jobs:
           name: "VeriPagoAR ${{ steps.version.outputs.version_name }}"
           prerelease: true
           make_latest: "true"
-          files: android/app/build/outputs/apk/release/app-release.apk
+          files: android/app/build/outputs/apk/release/${{ steps.version.outputs.apk_name }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
