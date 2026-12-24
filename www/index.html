@@ -849,7 +849,11 @@
           btn.type = 'button';
           btn.className = 'aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-100 p-0';
           const img = document.createElement('img');
-          img.src = m.path?.startsWith('data:') ? m.path : `data:image/jpeg;base64,${m.data || ''}`;
+          img.src = m.data
+            ? `data:image/jpeg;base64,${m.data}`
+            : (m.path?.startsWith('data:')
+              ? m.path
+              : (window.Capacitor?.convertFileSrc ? window.Capacitor.convertFileSrc(m.path) : m.path));
           img.className = 'w-full h-full object-cover';
           img.alt = 'Foto reciente';
           btn.appendChild(img);
@@ -858,8 +862,17 @@
             try {
               const full = await MediaPlugin.getMediaByIdentifier({ identifier: m.identifier });
               const base64 = full?.data || m.data;
-              if (!base64) return;
-              const resp = await fetch(`data:image/jpeg;base64,${base64}`);
+              let resp;
+              if (base64) {
+                resp = await fetch(`data:image/jpeg;base64,${base64}`);
+              } else {
+                const mediaPath = full?.path || m.path;
+                if (!mediaPath) throw new Error('La foto no tiene ruta disponible.');
+                const resolvedPath = window.Capacitor?.convertFileSrc
+                  ? window.Capacitor.convertFileSrc(mediaPath)
+                  : mediaPath;
+                resp = await fetch(resolvedPath);
+              }
               const blob = await resp.blob();
               const file = new File([blob], `comprobante-${Date.now()}.jpg`, { type: 'image/jpeg' });
               cerrarPanelCarga();
@@ -1342,6 +1355,7 @@
     function analizarELA(file) {
       return new Promise((resolve) => {
         const img = new Image();
+        const objectUrl = URL.createObjectURL(file);
         img.onload = () => {
           const w = Math.min(img.width, 600);
           const h = Math.round((img.height / img.width) * w);
@@ -1380,11 +1394,20 @@
             document.getElementById('boxEla').classList.remove('hidden');
 
             const ratio = picosAltos / totalPixeles;
+            URL.revokeObjectURL(objectUrl);
             resolve({ anomaliaAlta: ratio > 0.08 });
+          };
+          recompressed.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            resolve({ anomaliaAlta: false });
           };
           recompressed.src = c1.toDataURL('image/jpeg', 0.75);
         };
-        img.src = URL.createObjectURL(file);
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          resolve({ anomaliaAlta: false });
+        };
+        img.src = objectUrl;
       });
     }
 
