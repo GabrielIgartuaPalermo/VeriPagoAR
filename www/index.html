@@ -375,15 +375,16 @@
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold text-slate-900">Cargar comprobante</h3>
-          <p class="text-xs text-slate-600">Tocá una foto reciente o subí un PDF/archivo</p>
+          <p class="text-xs text-slate-600">Elegí una captura reciente o subí un PDF</p>
         </div>
         <button type="button" onclick="cerrarPanelCarga()" class="min-w-[44px] min-h-[44px] rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center font-bold">✕</button>
       </div>
 
-      <!-- GRILLA DE FOTOS RECIENTES (SOLO EN APP ANDROID) -->
-      <div id="galeriaInternaWrap" class="hidden space-y-2">
+      <!-- GRILLA DE FOTOS RECIENTES DENTRO DE LA APP -->
+      <div id="galeriaInternaWrap" class="space-y-2">
         <p class="text-[11px] font-bold uppercase tracking-wide text-slate-600">Capturas y fotos recientes</p>
-        <div id="galeriaInternaGrid" class="grid grid-cols-4 gap-2"></div>
+        <p id="galeriaInternaEstado" class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">Cargando fotos del dispositivo...</p>
+        <div id="galeriaInternaGrid" class="hidden grid grid-cols-4 gap-2"></div>
       </div>
 
       <div class="grid grid-cols-1 gap-2.5">
@@ -393,15 +394,6 @@
           </svg>
           <span>Elegir PDF u otro archivo</span>
           <input type="file" id="comprobantePago" accept="application/pdf,image/png,image/jpeg,image/webp" class="hidden" onchange="handleComprobantePago(event)" />
-        </label>
-
-        <label class="tap-target min-h-[52px] w-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-900 font-semibold text-sm rounded-xl px-4 flex items-center justify-center gap-2.5 cursor-pointer">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h4l2-2h6l2 2h4v12H3V7z" />
-            <circle cx="12" cy="13" r="3" />
-          </svg>
-          <span>Sacar foto al comprobante</span>
-          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleComprobantePago(event)" />
         </label>
       </div>
     </div>
@@ -826,12 +818,27 @@
     };
 
     async function cargarGaleriaInterna() {
-      const wrap = document.getElementById('galeriaInternaWrap');
+      const estado = document.getElementById('galeriaInternaEstado');
       const grid = document.getElementById('galeriaInternaGrid');
       const MediaPlugin = window.Capacitor?.Plugins?.Media;
-      if (!MediaPlugin || !wrap || !grid) return;
+      if (!estado || !grid) return;
+
+      grid.classList.add('hidden');
+      estado.classList.remove('hidden');
+
+      if (!MediaPlugin) {
+        estado.textContent = 'La galería interna solo funciona en la app instalada de Android.';
+        return;
+      }
+
+      estado.textContent = 'Cargando fotos del dispositivo...';
 
       try {
+        // En @capacitor-community/media@9.x hay que pedir permisos primero
+        if (typeof MediaPlugin.requestPermissions === 'function') {
+          await MediaPlugin.requestPermissions();
+        }
+
         const res = await MediaPlugin.getMedias({
           quantity: 12,
           thumbnailWidth: 240,
@@ -841,7 +848,10 @@
         });
 
         const items = res?.medias || [];
-        if (!items.length) return;
+        if (!items.length) {
+          estado.textContent = 'No se encontraron fotos recientes. Revisá los permisos de Fotos en Ajustes.';
+          return;
+        }
 
         grid.innerHTML = '';
         items.forEach((m) => {
@@ -884,9 +894,11 @@
           grid.appendChild(btn);
         });
 
-        wrap.classList.remove('hidden');
+        estado.classList.add('hidden');
+        grid.classList.remove('hidden');
       } catch (err) {
-        console.warn('Galería interna no disponible:', err);
+        estado.textContent = 'No se pudo acceder a la galería: ' + (err?.message || 'permiso denegado');
+        console.warn('Galería interna error:', err);
       }
     }
 
