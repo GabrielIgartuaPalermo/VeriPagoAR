@@ -176,6 +176,17 @@
     <button type="button" id="btnTabCaja" onclick="cambiarTab('caja')" class="tab-btn px-1">Cierre Caja</button>
   </nav>
 
+  <!-- BANNER DE ACTUALIZACIÓN AUTOMÁTICA -->
+  <div id="bannerUpdate" class="hidden bg-blue-900 text-white px-4 py-2.5 text-xs flex items-center justify-between gap-2">
+    <div class="min-w-0">
+      <p class="font-bold">Nueva versión disponible: <span id="updateVersionName">Beta</span></p>
+      <p class="text-blue-200 text-[11px]">Tocá para descargar e instalar la actualización.</p>
+    </div>
+    <a id="btnDescargarUpdate" href="#" target="_blank" rel="noopener" class="min-h-[40px] px-3 bg-white text-blue-950 font-bold rounded-lg flex items-center shrink-0">
+      Actualizar
+    </a>
+  </div>
+
   <!-- CONTENIDO PRINCIPAL -->
   <main class="flex-1 p-4 max-w-lg mx-auto w-full space-y-4 pb-8">
 
@@ -357,28 +368,34 @@
 
   </main>
 
-  <!-- RECUADRO INFERIOR (BOTTOM SHEET) PARA CARGAR PDF O IMAGEN -->
+  <!-- RECUADRO INFERIOR (BOTTOM SHEET) CON GALERÍA INTERNA -->
   <div id="panelCargaBackdrop" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-[1px] flex items-end justify-center" onclick="if (event.target === this) cerrarPanelCarga()">
-    <div class="sheet-up w-full max-w-lg bg-white rounded-t-3xl p-5 pb-7 space-y-4 shadow-2xl border-t border-slate-200">
+    <div class="sheet-up w-full max-w-lg bg-white rounded-t-3xl p-5 pb-7 space-y-4 shadow-2xl border-t border-slate-200 max-h-[85vh] overflow-y-auto">
       <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto"></div>
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold text-slate-900">Cargar comprobante</h3>
-          <p class="text-xs text-slate-600">Formatos aceptados: PDF, PNG, JPG o WEBP (máx. 5 MB)</p>
+          <p class="text-xs text-slate-600">Tocá una foto reciente o subí un PDF/archivo</p>
         </div>
         <button type="button" onclick="cerrarPanelCarga()" class="min-w-[44px] min-h-[44px] rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center font-bold">✕</button>
       </div>
 
+      <!-- GRILLA DE FOTOS RECIENTES (SOLO EN APP ANDROID) -->
+      <div id="galeriaInternaWrap" class="hidden space-y-2">
+        <p class="text-[11px] font-bold uppercase tracking-wide text-slate-600">Capturas y fotos recientes</p>
+        <div id="galeriaInternaGrid" class="grid grid-cols-4 gap-2"></div>
+      </div>
+
       <div class="grid grid-cols-1 gap-2.5">
-        <label class="tap-target min-h-[56px] w-full bg-slate-900 hover:bg-blue-950 text-white font-semibold text-sm rounded-xl px-4 flex items-center justify-center gap-2.5 cursor-pointer">
+        <label class="tap-target min-h-[52px] w-full bg-slate-900 hover:bg-blue-950 text-white font-semibold text-sm rounded-xl px-4 flex items-center justify-center gap-2.5 cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z" />
           </svg>
-          <span>Subir captura o PDF</span>
+          <span>Elegir PDF u otro archivo</span>
           <input type="file" id="comprobantePago" accept="application/pdf,image/png,image/jpeg,image/webp" class="hidden" onchange="handleComprobantePago(event)" />
         </label>
 
-        <label class="tap-target min-h-[56px] w-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-900 font-semibold text-sm rounded-xl px-4 flex items-center justify-center gap-2.5 cursor-pointer">
+        <label class="tap-target min-h-[52px] w-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-900 font-semibold text-sm rounded-xl px-4 flex items-center justify-center gap-2.5 cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h4l2-2h6l2 2h4v12H3V7z" />
             <circle cx="12" cy="13" r="3" />
@@ -387,10 +404,6 @@
           <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleComprobantePago(event)" />
         </label>
       </div>
-
-      <button type="button" onclick="cerrarPanelCarga()" class="w-full min-h-[48px] text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">
-        Cancelar
-      </button>
     </div>
   </div>
 
@@ -773,6 +786,24 @@
       await evaluarAccesoUsuario(user);
     });
 
+    // Debe coincidir con la versión compilada (ej: "Beta 1.1")
+    const APP_VERSION_LOCAL = "Beta 1.1";
+
+    async function chequearActualizacion() {
+      try {
+        const snap = await get(ref(db, 'app_meta/ultima_version'));
+        if (!snap.exists()) return;
+        const data = snap.val();
+        if (data.versionName && data.versionName !== APP_VERSION_LOCAL && data.apkUrl) {
+          document.getElementById('updateVersionName').textContent = data.versionName;
+          document.getElementById('btnDescargarUpdate').href = data.apkUrl;
+          document.getElementById('bannerUpdate').classList.remove('hidden');
+        }
+      } catch (err) {
+        console.warn('No se pudo verificar actualización:', err);
+      }
+    }
+
     function initApp() {
       document.getElementById('cfgCodigo').value = configComercio.codigo || '';
       document.getElementById('cfgTitular').value = configComercio.titular || '';
@@ -782,6 +813,7 @@
       renderCaja();
       suscribirCobrosEnVivo();
       iniciarPuenteNativoAndroid();
+      chequearActualizacion();
     }
 
     window.cambiarTab = (tab) => {
@@ -793,9 +825,62 @@
       document.getElementById('btnTabCaja').className = tab === 'caja' ? 'tab-btn tab-active px-1' : 'tab-btn px-1';
     };
 
+    async function cargarGaleriaInterna() {
+      const wrap = document.getElementById('galeriaInternaWrap');
+      const grid = document.getElementById('galeriaInternaGrid');
+      const MediaPlugin = window.Capacitor?.Plugins?.Media;
+      if (!MediaPlugin || !wrap || !grid) return;
+
+      try {
+        const res = await MediaPlugin.getMedias({
+          quantity: 12,
+          thumbnailWidth: 240,
+          thumbnailHeight: 240,
+          thumbnailQuality: 70,
+          types: 'photos'
+        });
+
+        const items = res?.medias || [];
+        if (!items.length) return;
+
+        grid.innerHTML = '';
+        items.forEach((m) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-100 p-0';
+          const img = document.createElement('img');
+          img.src = m.path?.startsWith('data:') ? m.path : `data:image/jpeg;base64,${m.data || ''}`;
+          img.className = 'w-full h-full object-cover';
+          img.alt = 'Foto reciente';
+          btn.appendChild(img);
+
+          btn.onclick = async () => {
+            try {
+              const full = await MediaPlugin.getMediaByIdentifier({ identifier: m.identifier });
+              const base64 = full?.data || m.data;
+              if (!base64) return;
+              const resp = await fetch(`data:image/jpeg;base64,${base64}`);
+              const blob = await resp.blob();
+              const file = new File([blob], `comprobante-${Date.now()}.jpg`, { type: 'image/jpeg' });
+              cerrarPanelCarga();
+              window.procesarArchivo({ target: { files: [file], value: '' } });
+            } catch (err) {
+              mostrarErrorComprobante('No se pudo cargar la foto seleccionada.');
+            }
+          };
+          grid.appendChild(btn);
+        });
+
+        wrap.classList.remove('hidden');
+      } catch (err) {
+        console.warn('Galería interna no disponible:', err);
+      }
+    }
+
     window.abrirPanelCarga = () => {
       document.getElementById('comprobantePagoError').classList.add('hidden');
       document.getElementById('panelCargaBackdrop').classList.remove('hidden');
+      cargarGaleriaInterna();
     };
 
     window.cerrarPanelCarga = () => {
