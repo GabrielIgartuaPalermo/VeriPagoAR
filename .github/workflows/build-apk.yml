@@ -14,6 +14,8 @@ jobs:
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Configurar Node.js 24
         uses: actions/setup-node@v4
@@ -26,33 +28,46 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Instalar dependencias y sincronizar Capacitor
-        run: |
-          npm install
-          npx cap sync android
-
       - name: Calcular versión Beta automáticamente
         id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Ajustá BETA_OFFSET al número de la última corrida en Actions
-          # para que el próximo push sea exactamente Beta 1.
-          # Ej: si tu última corrida fue la #10, poné BETA_OFFSET=10.
-          BETA_OFFSET=0
-          BETA_NUM=$(( ${{ github.run_number }} - BETA_OFFSET ))
-          if [ "$BETA_NUM" -lt 1 ]; then BETA_NUM=1; fi
+          LAST_TAG=$(git tag -l "beta-*" | sort -V | tail -n 1)
+
+          if [ -z "$LAST_TAG" ]; then
+            NEXT_VER="1.1"
+          else
+            VER="${LAST_TAG#beta-}"
+            if [[ "$VER" == *.* ]]; then
+              BASE="${VER%.*}"
+              MINOR="${VER##*.}"
+              NEXT_MINOR=$((MINOR + 1))
+              NEXT_VER="${BASE}.${NEXT_MINOR}"
+            else
+              NEXT_VER="${VER}.1"
+            fi
+          fi
 
           NEW_CODE=$((100 + ${{ github.run_number }}))
-          VERSION_NAME="Beta ${BETA_NUM}"
-          TAG_NAME="beta-${BETA_NUM}"
-          APK_NAME="VeriPagoAR-Beta-${BETA_NUM}.apk"
+          VERSION_NAME="Beta ${NEXT_VER}"
+          TAG_NAME="beta-${NEXT_VER}"
+          APK_NAME="VeriPagoAR-Beta-${NEXT_VER}.apk"
 
-          echo "beta_num=$BETA_NUM" >> $GITHUB_OUTPUT
+          echo "beta_num=${NEXT_VER}" >> $GITHUB_OUTPUT
+          echo "version_code=$NEW_CODE" >> $GITHUB_OUTPUT
           echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
           echo "tag_name=$TAG_NAME" >> $GITHUB_OUTPUT
           echo "apk_name=$APK_NAME" >> $GITHUB_OUTPUT
 
           sed -i -E "s/(versionCode[[:space:]]*=*[[:space:]]*)[0-9]+/\1$NEW_CODE/g" android/app/build.gradle
           sed -i -E "s/(versionName[[:space:]]*=*[[:space:]]*\")[^\"]+\"/\1$VERSION_NAME\"/g" android/app/build.gradle
+          sed -i -E "s/const APP_VERSION_LOCAL = \"[^\"]*\";/const APP_VERSION_LOCAL = \"$VERSION_NAME\";/" www/index.html
+
+      - name: Instalar dependencias y sincronizar Capacitor
+        run: |
+          npm install
+          npx cap sync android
 
       - name: Decodificar Keystore de Firma Permanente
         run: |
@@ -89,3 +104,11 @@ jobs:
           files: android/app/build/outputs/apk/release/${{ steps.version.outputs.apk_name }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publicar versión en Firebase para auto-update
+        run: |
+          APK_URL="https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.tag_name }}/${{ steps.version.outputs.apk_name }}"
+          curl -X PUT \
+            -H "Content-Type: application/json" \
+            -d "{\"versionName\":\"${{ steps.version.outputs.version_name }}\",\"versionCode\":${{ steps.version.outputs.version_code }},\"apkUrl\":\"$APK_URL\",\"fecha\":$(date +%s)000}" \
+            "https://veripagoar-app-default-rtdb.firebaseio.com/app_meta/ultima_version.json"

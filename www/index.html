@@ -778,19 +778,45 @@
       await evaluarAccesoUsuario(user);
     });
 
-    // Debe coincidir con la versión compilada en este APK
+    // GitHub Actions reemplaza esto automáticamente en cada compilación
     const APP_VERSION_LOCAL = "Beta 28";
+
+    function normalizarVersion(v) {
+      return (v || '')
+        .toString()
+        .toLowerCase()
+        .replace(/^veripagoar\s*/i, '')
+        .replace(/^beta\s*/i, '')
+        .replace(/^v/i, '')
+        .trim();
+    }
 
     async function chequearActualizacion() {
       try {
         const resp = await fetch('https://api.github.com/repos/GabrielIgartuaPalermo/VeriPagoAR/releases/latest');
         if (!resp.ok) return;
         const release = await resp.json();
-        const latestName = (release.name || '').replace('VeriPagoAR ', '').trim();
+        const rawTag = release.tag_name || release.name || '';
+        const latestNorm = normalizarVersion(rawTag);
+        const localNorm = normalizarVersion(APP_VERSION_LOCAL);
         const apkAsset = (release.assets || []).find(a => a.name.endsWith('.apk'));
 
-        if (latestName && latestName !== APP_VERSION_LOCAL && apkAsset?.browser_download_url) {
-          document.getElementById('updateVersionName').textContent = latestName;
+        if (!latestNorm || !localNorm || latestNorm === localNorm) return;
+
+        // Solo mostrar si la versión publicada es mayor que la instalada
+        const pL = latestNorm.split('.').map(n => parseInt(n, 10) || 0);
+        const pA = localNorm.split('.').map(n => parseInt(n, 10) || 0);
+        const maxLen = Math.max(pL.length, pA.length);
+        let esMasNueva = false;
+        for (let i = 0; i < maxLen; i++) {
+          const a = pL[i] || 0;
+          const b = pA[i] || 0;
+          if (a > b) { esMasNueva = true; break; }
+          if (a < b) { esMasNueva = false; break; }
+        }
+
+        if (esMasNueva && apkAsset?.browser_download_url) {
+          document.getElementById('updateVersionName').textContent = release.name?.replace('VeriPagoAR ', '') || rawTag;
           document.getElementById('btnDescargarUpdate').href = apkAsset.browser_download_url;
           document.getElementById('bannerUpdate').classList.remove('hidden');
         }
@@ -799,7 +825,18 @@
       }
     }
 
+    async function pedirPermisoGaleriaAlInicio() {
+      const MediaPlugin = window.Capacitor?.Plugins?.Media;
+      if (!MediaPlugin || typeof MediaPlugin.requestPermissions !== 'function') return;
+      try {
+        await MediaPlugin.requestPermissions();
+      } catch (err) {
+        console.warn('Permiso de galería al inicio:', err);
+      }
+    }
+
     function initApp() {
+      pedirPermisoGaleriaAlInicio();
       document.getElementById('cfgCodigo').value = configComercio.codigo || '';
       document.getElementById('cfgTitular').value = configComercio.titular || '';
       document.getElementById('cfgAlias').value = configComercio.alias || '';
