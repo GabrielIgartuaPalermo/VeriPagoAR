@@ -826,12 +826,12 @@
     }
 
     async function pedirPermisoGaleriaAlInicio() {
-      const MediaPlugin = window.Capacitor?.Plugins?.Media;
-      if (!MediaPlugin || typeof MediaPlugin.requestPermissions !== 'function') return;
+      const Galeria = window.Capacitor?.Plugins?.GaleriaInterna;
+      if (!Galeria) return;
       try {
-        await MediaPlugin.requestPermissions();
+        await Galeria.pedirPermiso();
       } catch (err) {
-        console.warn('Permiso de galería al inicio:', err);
+        console.warn('Permiso galería al inicio:', err);
       }
     }
 
@@ -860,13 +860,13 @@
     async function cargarGaleriaInterna() {
       const estado = document.getElementById('galeriaInternaEstado');
       const grid = document.getElementById('galeriaInternaGrid');
-      const MediaPlugin = window.Capacitor?.Plugins?.Media;
+      const Galeria = window.Capacitor?.Plugins?.GaleriaInterna;
       if (!estado || !grid) return;
 
       grid.classList.add('hidden');
       estado.classList.remove('hidden');
 
-      if (!MediaPlugin) {
+      if (!Galeria) {
         estado.textContent = 'La galería interna solo funciona en la app instalada de Android.';
         return;
       }
@@ -874,55 +874,30 @@
       estado.textContent = 'Cargando fotos del dispositivo...';
 
       try {
-        // En @capacitor-community/media@9.x hay que pedir permisos primero
-        if (typeof MediaPlugin.requestPermissions === 'function') {
-          await MediaPlugin.requestPermissions();
-        }
+        const res = await Galeria.obtenerFotosRecientes({ quantity: 12 });
+        const items = res?.fotos || [];
 
-        const res = await MediaPlugin.getMedias({
-          quantity: 12,
-          thumbnailWidth: 240,
-          thumbnailHeight: 240,
-          thumbnailQuality: 70,
-          types: 'photos'
-        });
-
-        const items = res?.medias || [];
         if (!items.length) {
-          estado.textContent = 'No se encontraron fotos recientes. Revisá los permisos de Fotos en Ajustes.';
+          estado.textContent = 'No se encontraron fotos recientes.';
           return;
         }
 
         grid.innerHTML = '';
-        items.forEach((m) => {
+        items.forEach((f) => {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-100 p-0';
           const img = document.createElement('img');
-          img.src = m.data
-            ? `data:image/jpeg;base64,${m.data}`
-            : (m.path?.startsWith('data:')
-              ? m.path
-              : (window.Capacitor?.convertFileSrc ? window.Capacitor.convertFileSrc(m.path) : m.path));
+          img.src = `data:image/jpeg;base64,${f.thumb}`;
           img.className = 'w-full h-full object-cover';
           img.alt = 'Foto reciente';
           btn.appendChild(img);
 
           btn.onclick = async () => {
             try {
-              const full = await MediaPlugin.getMediaByIdentifier({ identifier: m.identifier });
-              const base64 = full?.data || m.data;
-              let resp;
-              if (base64) {
-                resp = await fetch(`data:image/jpeg;base64,${base64}`);
-              } else {
-                const mediaPath = full?.path || m.path;
-                if (!mediaPath) throw new Error('La foto no tiene ruta disponible.');
-                const resolvedPath = window.Capacitor?.convertFileSrc
-                  ? window.Capacitor.convertFileSrc(mediaPath)
-                  : mediaPath;
-                resp = await fetch(resolvedPath);
-              }
+              const full = await Galeria.leerFotoCompleta({ uri: f.uri });
+              if (!full?.data) throw new Error('Sin datos de imagen');
+              const resp = await fetch(`data:image/jpeg;base64,${full.data}`);
               const blob = await resp.blob();
               const file = new File([blob], `comprobante-${Date.now()}.jpg`, { type: 'image/jpeg' });
               cerrarPanelCarga();
@@ -938,7 +913,6 @@
         grid.classList.remove('hidden');
       } catch (err) {
         estado.textContent = 'No se pudo acceder a la galería: ' + (err?.message || 'permiso denegado');
-        console.warn('Galería interna error:', err);
       }
     }
 
