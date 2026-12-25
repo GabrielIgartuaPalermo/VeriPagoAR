@@ -793,9 +793,11 @@
 
     async function chequearActualizacion() {
       try {
-        const resp = await fetch('https://api.github.com/repos/GabrielIgartuaPalermo/VeriPagoAR/releases/latest');
+        const resp = await fetch('https://api.github.com/repos/GabrielIgartuaPalermo/VeriPagoAR/releases?per_page=1');
         if (!resp.ok) return;
-        const release = await resp.json();
+        const releases = await resp.json();
+        const release = releases?.[0];
+        if (!release) return;
         const rawTag = release.tag_name || release.name || '';
         const latestNorm = normalizarVersion(rawTag);
         const localNorm = normalizarVersion(APP_VERSION_LOCAL);

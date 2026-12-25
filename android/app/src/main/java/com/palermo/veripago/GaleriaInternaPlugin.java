@@ -29,40 +29,48 @@ import java.io.InputStream;
     name = "GaleriaInterna",
     permissions = {
         @Permission(
-            alias = "media",
-            strings = {
-                Manifest.permission.READ_MEDIA_IMAGES,
-                Manifest.permission.READ_EXTERNAL_STORAGE
-            }
+            alias = "images",
+            strings = { Manifest.permission.READ_MEDIA_IMAGES }
+        ),
+        @Permission(
+            alias = "storage",
+            strings = { Manifest.permission.READ_EXTERNAL_STORAGE }
         )
     }
 )
 public class GaleriaInternaPlugin extends Plugin {
 
+    private String getAliasSegunAndroid() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? "images" : "storage";
+    }
+
     @PluginMethod
     public void pedirPermiso(PluginCall call) {
-        if (getPermissionState("media") == PermissionState.GRANTED) {
+        String alias = getAliasSegunAndroid();
+        if (getPermissionState(alias) == PermissionState.GRANTED) {
             JSObject ret = new JSObject();
             ret.put("granted", true);
             call.resolve(ret);
         } else {
-            requestPermissionForAlias("media", call, "permisoCallback");
+            requestPermissionForAlias(alias, call, "permisoCallback");
         }
     }
 
     @PermissionCallback
     private void permisoCallback(PluginCall call) {
+        String alias = getAliasSegunAndroid();
         JSObject ret = new JSObject();
-        ret.put("granted", getPermissionState("media") == PermissionState.GRANTED);
+        ret.put("granted", getPermissionState(alias) == PermissionState.GRANTED);
         call.resolve(ret);
     }
 
     @PluginMethod
     public void obtenerFotosRecientes(PluginCall call) {
         int cantidad = call.getInt("quantity", 12);
+        String alias = getAliasSegunAndroid();
 
-        if (getPermissionState("media") != PermissionState.GRANTED) {
-            requestPermissionForAlias("media", call, "permisoParaFotosCallback");
+        if (getPermissionState(alias) != PermissionState.GRANTED) {
+            requestPermissionForAlias(alias, call, "permisoParaFotosCallback");
             return;
         }
 
@@ -71,7 +79,8 @@ public class GaleriaInternaPlugin extends Plugin {
 
     @PermissionCallback
     private void permisoParaFotosCallback(PluginCall call) {
-        if (getPermissionState("media") == PermissionState.GRANTED) {
+        String alias = getAliasSegunAndroid();
+        if (getPermissionState(alias) == PermissionState.GRANTED) {
             int cantidad = call.getInt("quantity", 12);
             leerFotos(call, cantidad);
         } else {
