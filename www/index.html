@@ -480,6 +480,29 @@
         <p id="comprobantePagoError" class="hidden text-xs font-medium text-rose-300 bg-rose-500/10 border border-rose-500/40 rounded-xl px-3 py-2.5"></p>
       </div>
 
+      <section id="mercadoPagoCard" class="bg-[#11111C] border border-[#26263A] rounded-2xl p-4 space-y-3" aria-label="Mercado Pago en vivo">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-violet-300">MERCADO PAGO</p>
+            <h2 class="mt-1 text-base font-extrabold text-[#F8FAFC]">Mercado Pago en vivo</h2>
+          </div>
+          <span id="mpEstadoBadge" class="hidden px-2.5 py-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs font-bold">
+            ✓ Mercado Pago conectado
+          </span>
+        </div>
+
+        <a id="mpConectar" target="_blank" rel="noopener noreferrer" class="w-full min-h-[48px] rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold text-sm flex items-center justify-center shadow-[0_8px_24px_rgba(99,102,241,0.18)]">
+          Conectar mi Mercado Pago
+        </a>
+
+        <div class="space-y-1">
+          <p class="font-mono text-[9px] uppercase tracking-[0.16em] text-[#A1A1AA]">PAGOS RECIBIDOS</p>
+          <div id="mpIngresosHistorial" class="divide-y divide-[#26263A] border-y border-[#26263A]">
+            <p id="mpIngresosVacio" class="py-3 text-xs text-[#71717A]">Sin pagos registrados todavía.</p>
+          </div>
+        </div>
+      </section>
+
       <!-- PROGRESO DEL ANÁLISIS (CON VISTA PREVIA Y PASO ACTUAL REAL) -->
       <div id="boxProgreso" class="hidden bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3 fade-up">
         <div class="flex items-center gap-3">
@@ -615,6 +638,17 @@
     </div>
   </div>
 
+  <div id="mpPagoToast" class="hidden fixed left-4 right-4 bottom-5 z-[70] max-w-lg mx-auto rounded-2xl border border-emerald-500/40 bg-[#11111C] p-4 shadow-[0_16px_40px_rgba(0,0,0,0.35)]">
+    <p class="font-mono text-[9px] uppercase tracking-[0.16em] text-emerald-300">Nuevo pago aprobado</p>
+    <div class="mt-1 flex items-end justify-between gap-3">
+      <div class="min-w-0">
+        <p id="mpToastMonto" class="text-xl font-bold tabular-nums text-[#F8FAFC]">+$0 ARS</p>
+        <p id="mpToastPagador" class="truncate text-xs text-[#A1A1AA]">Cliente Mercado Pago</p>
+      </div>
+      <span id="mpToastHora" class="shrink-0 font-mono text-[10px] text-violet-300"></span>
+    </div>
+  </div>
+
   <!-- MODAL CONFIGURACIÓN DE COMERCIO -->
   <div id="modalConfig" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white border border-slate-200 rounded-2xl p-5 w-full max-w-md space-y-3 shadow-xl">
@@ -648,7 +682,7 @@
   <!-- FIREBASE + LÓGICA DE AUTENTICACIÓN Y FORENSE UNIVERSAL BCRA -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, set, get, onValue, query, limitToLast, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
     import {
       getAuth,
       createUserWithEmailAndPassword,
@@ -716,6 +750,9 @@
     let indiceCarrusel = 0;
     let codigoOTP = "";
     let celularPendienteOTP = "";
+    let mpEstadoRef = null;
+    let mpIngresosRef = null;
+    let mpIngresosConfigurado = false;
 
     window.moverCarrusel = (delta) => {
       const carousel = document.getElementById("welcome-carousel");
@@ -1228,6 +1265,114 @@
       mostrarPantalla('app');
     });
 
+    function formatearHoraMP(valor) {
+      if (!valor) return "";
+      const fecha = new Date(valor);
+      if (Number.isNaN(fecha.getTime())) return String(valor);
+      return fecha.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function mostrarToastPagoMP(pago) {
+      const monto = Number(pago.monto || 0).toLocaleString("es-AR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      document.getElementById("mpToastMonto").textContent = `+$${monto} ${pago.moneda || "ARS"}`;
+      document.getElementById("mpToastPagador").textContent = pago.pagador || "Cliente Mercado Pago";
+      document.getElementById("mpToastHora").textContent = formatearHoraMP(pago.fecha);
+
+      const toast = document.getElementById("mpPagoToast");
+      toast.classList.remove("hidden");
+      clearTimeout(window.mpToastTimeout);
+      window.mpToastTimeout = setTimeout(() => toast.classList.add("hidden"), 6000);
+    }
+
+    function renderizarIngresosMP(ingresos) {
+      const historial = document.getElementById("mpIngresosHistorial");
+      const items = Object.entries(ingresos || {}).sort((a, b) => {
+        return (b[1].timestamp || 0) - (a[1].timestamp || 0);
+      }).slice(0, 20);
+
+      historial.innerHTML = "";
+      if (!items.length) {
+        historial.innerHTML = '<p id="mpIngresosVacio" class="py-3 text-xs text-[#71717A]">Sin pagos registrados todavía.</p>';
+        return;
+      }
+
+      items.forEach(([paymentId, pago]) => {
+        const fila = document.createElement("div");
+        fila.className = "min-h-[48px] flex items-center gap-2.5";
+        const monto = Number(pago.monto || 0).toLocaleString("es-AR", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+        fila.innerHTML =
+          '<span class="w-2 h-2 rounded-full shrink-0 bg-emerald-400"></span>' +
+          `<span class="font-mono text-xs font-bold tabular-nums text-[#F8FAFC]">+$${monto} ${pago.moneda || "ARS"}</span>` +
+          `<span class="min-w-0 flex-1 truncate text-xs text-[#A1A1AA]">${pago.pagador || "Cliente Mercado Pago"}</span>` +
+          `<span class="shrink-0 font-mono text-[9px] text-[#71717A]">${formatearHoraMP(pago.fecha)}</span>`;
+        fila.dataset.paymentId = paymentId;
+        historial.appendChild(fila);
+      });
+    }
+
+    function iniciarIngresosMP(comercioId) {
+      if (mpIngresosConfigurado) return;
+      mpIngresosConfigurado = true;
+
+      mpIngresosRef = query(
+        ref(db, `comercios/${comercioId}/ingresos_mp`),
+        limitToLast(20)
+      );
+
+      let ingresosInicializados = false;
+      let idsConocidos = new Set();
+      onValue(mpIngresosRef, snapshot => {
+        const ingresos = snapshot.val() || {};
+        renderizarIngresosMP(ingresos);
+
+        const idsActuales = new Set(Object.keys(ingresos));
+        if (ingresosInicializados) {
+          idsActuales.forEach(id => {
+            if (!idsConocidos.has(id)) {
+              mostrarToastPagoMP(ingresos[id]);
+            }
+          });
+        }
+
+        idsConocidos = idsActuales;
+        ingresosInicializados = true;
+      });
+    }
+
+    function iniciarMercadoPagoEnVivo(comercioId) {
+      if (!comercioId) return;
+
+      if (mpEstadoRef) off(mpEstadoRef);
+      if (mpIngresosRef) off(mpIngresosRef);
+      mpIngresosConfigurado = false;
+
+      const conectar = document.getElementById("mpConectar");
+      const badge = document.getElementById("mpEstadoBadge");
+      conectar.href = `https://veripagoar-mp-backend.onrender.com/mp/connect?comercioId=${encodeURIComponent(comercioId)}`;
+
+      mpEstadoRef = ref(db, `comercios/${comercioId}/mp_estado`);
+      onValue(mpEstadoRef, snapshot => {
+        const estado = snapshot.val();
+        if (estado?.conectado === true) {
+          badge.classList.remove("hidden");
+          conectar.classList.add("hidden");
+          iniciarIngresosMP(comercioId);
+        } else {
+          badge.classList.add("hidden");
+          conectar.classList.remove("hidden");
+          if (mpIngresosRef) off(mpIngresosRef);
+          mpIngresosConfigurado = false;
+          renderizarIngresosMP({});
+        }
+      });
+    }
+
     function initApp() {
       pedirPermisoGaleriaAlInicio();
       document.getElementById('cfgCodigo').value = configComercio.codigo || '';
@@ -1235,6 +1380,7 @@
       document.getElementById('cfgAlias').value = configComercio.alias || '';
       document.getElementById('cfgCbu').value = configComercio.cbu || '';
       document.getElementById('headerSub').textContent = `Comercio: ${configComercio.codigo || 'DEMO-LOCAL'}`;
+      iniciarMercadoPagoEnVivo(auth.currentUser?.uid);
       chequearActualizacion();
     }
 
