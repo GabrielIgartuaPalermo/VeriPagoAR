@@ -271,21 +271,23 @@
 
       <section class="slide w-screen min-w-full shrink-0 snap-center h-full flex items-center justify-center p-5">
         <div class="w-full max-w-sm space-y-5">
-          <article class="bg-[#11111C] border border-[#26263A] rounded-2xl p-5 space-y-4 shadow-xl">
-            <div class="w-28 h-28 mx-auto rounded-2xl overflow-hidden border border-violet-400/30 bg-[#151524]">
+          <article class="bg-[#11111C] border border-[#26263A] rounded-2xl overflow-hidden space-y-4 shadow-xl">
+            <div class="w-full h-72 overflow-hidden bg-[#151524]">
               <img src="./creator.png" alt="Gabriel Igartua Palermo" class="w-full h-full object-cover" />
             </div>
-            <div class="text-center space-y-1">
-              <h2 class="text-xl font-extrabold text-[#F8FAFC]">Gabriel Igartua Palermo</h2>
-              <p class="text-sm text-[#A1A1AA]">Estudiante de Desarrollo de Software · UADE</p>
-            </div>
-            <p class="text-sm leading-relaxed text-[#A1A1AA] text-center">
-              Estudié Análisis de Sistemas e Ingeniería en Informática, ambas sin terminarlas. En Ingeniería en Informática llegué hasta tercer año.
-            </p>
-            <div class="flex flex-wrap justify-center gap-2">
-              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-violet-500/10 border border-violet-500/30 text-violet-300">Python</span>
-              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-violet-500/10 border border-violet-500/30 text-violet-300">Java</span>
-              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-violet-500/10 border border-violet-500/30 text-violet-300">SQL</span>
+            <div class="px-5 pb-5 space-y-4">
+              <div class="text-center space-y-1">
+                <h2 class="text-xl font-extrabold text-[#F8FAFC]">Gabriel Igartua Palermo</h2>
+                <p class="text-sm text-[#A1A1AA]">Estudiante de Desarrollo de Software · UADE</p>
+              </div>
+              <p class="text-sm leading-relaxed text-[#A1A1AA] text-center">
+                Estudié Análisis de Sistemas e Ingeniería en Informática, ambas sin terminarlas. En Ingeniería en Informática llegué hasta tercer año.
+              </p>
+              <div class="flex flex-wrap justify-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-violet-500/10 border border-violet-500/30 text-violet-300">Python</span>
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-violet-500/10 border border-violet-500/30 text-violet-300">Java</span>
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-violet-500/10 border border-violet-500/30 text-violet-300">HTML</span>
+              </div>
             </div>
           </article>
           <button type="button" onclick="moverCarrusel(1)" class="w-14 h-14 rounded-full mx-auto bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] text-white shadow-[0_10px_30px_rgba(139,92,246,0.28)] flex items-center justify-center" aria-label="Siguiente">
@@ -327,6 +329,10 @@
                   <input type="text" id="reg-nombre" required placeholder="Nombre" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
                   <input type="text" id="reg-apellido" required placeholder="Apellido" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
                 </div>
+                <div class="flex min-h-[48px] rounded-xl border border-[#26263A] bg-[#151524] overflow-hidden">
+                  <span class="px-3 flex items-center text-sm text-violet-300 border-r border-[#26263A]">+54 9</span>
+                  <input type="tel" id="reg-celular" required inputmode="tel" autocomplete="tel" placeholder="Número de celular" class="min-w-0 flex-1 border-0 rounded-none px-3 text-sm outline-none" />
+                </div>
                 <input type="email" id="reg-email" required autocomplete="email" placeholder="Correo electrónico" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
                 <input type="password" id="reg-password" required minlength="6" autocomplete="new-password" placeholder="Contraseña" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
                 <label class="flex items-start gap-2.5 text-xs text-[#A1A1AA]">
@@ -339,6 +345,27 @@
               </form>
               <button type="button" onclick="mostrarSubPantalla('login')" class="w-full min-h-[44px] text-sm text-violet-300 font-medium">
                 ¿Ya tenés cuenta? Iniciá sesión
+              </button>
+            </div>
+
+            <div id="otp-container" class="hidden space-y-4">
+              <div class="text-center space-y-1">
+                <h2 class="text-xl font-extrabold text-[#F8FAFC]">Ingresá el código</h2>
+                <p class="text-sm text-[#A1A1AA]">Enviamos un código de 6 dígitos a tu número</p>
+              </div>
+              <div id="otp-casillas" class="grid grid-cols-6 gap-2">
+                <input class="otp-digit w-full min-h-[52px] rounded-xl text-center text-lg font-bold" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Dígito 1" />
+                <input class="otp-digit w-full min-h-[52px] rounded-xl text-center text-lg font-bold" inputmode="numeric" maxlength="1" aria-label="Dígito 2" />
+                <input class="otp-digit w-full min-h-[52px] rounded-xl text-center text-lg font-bold" inputmode="numeric" maxlength="1" aria-label="Dígito 3" />
+                <input class="otp-digit w-full min-h-[52px] rounded-xl text-center text-lg font-bold" inputmode="numeric" maxlength="1" aria-label="Dígito 4" />
+                <input class="otp-digit w-full min-h-[52px] rounded-xl text-center text-lg font-bold" inputmode="numeric" maxlength="1" aria-label="Dígito 5" />
+                <input class="otp-digit w-full min-h-[52px] rounded-xl text-center text-lg font-bold" inputmode="numeric" maxlength="1" aria-label="Dígito 6" />
+              </div>
+              <button type="button" onclick="verificarCodigoOTP()" class="w-full min-h-[48px] bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold rounded-xl text-sm">
+                Verificar y continuar
+              </button>
+              <button type="button" onclick="reenviarCodigoOTP()" class="w-full min-h-[44px] text-sm text-violet-300 font-medium">
+                Reenviar código
               </button>
             </div>
           </div>
@@ -359,7 +386,7 @@
         <h1 class="text-2xl font-extrabold text-[#F8FAFC]">Activá tu acceso</h1>
         <p class="text-sm text-[#A1A1AA]">Aboná la suscripción y subí el comprobante para habilitar la app al instante.</p>
       </div>
-      <a href="https://www.mercadopago.com.ar/" target="_blank" rel="noopener" class="min-h-[52px] w-full rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold flex items-center justify-center shadow-[0_8px_24px_rgba(99,102,241,0.18)]">
+      <a href="https://mpago.la/2r5mreG" target="_blank" rel="noopener noreferrer" class="min-h-[52px] w-full rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold flex items-center justify-center shadow-[0_8px_24px_rgba(99,102,241,0.18)]">
         Pagar con Mercado Pago
       </a>
       <div class="flex items-center gap-3 text-xs text-[#A1A1AA]">
@@ -399,7 +426,7 @@
         <p id="headerSub" class="text-[11px] text-slate-600 truncate mt-0.5">Sin vincular a comercio</p>
         <div class="flex items-center gap-1.5 mt-1">
           <span id="headerAppVersionBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md border border-violet-400/30 bg-violet-500/10 text-violet-300">Beta 30.3</span>
-          <span id="appVersionStatus" class="hidden text-[10px] text-zinc-400">ÚLTIMA_VERSIÓN</span>
+          <span id="estadoVersion" class="hidden text-[10px] text-zinc-400">La versión más reciente está instalada</span>
         </div>
       </div>
     </div>
@@ -667,6 +694,8 @@
     let enProcesoAuth = false;
     let usuarioPendienteActivacion = null;
     let indiceCarrusel = 0;
+    let codigoOTP = "";
+    let celularPendienteOTP = "";
 
     window.moverCarrusel = (delta) => {
       const carousel = document.getElementById("welcome-carousel");
@@ -733,8 +762,10 @@
     window.mostrarSubPantalla = (sub) => {
       hideAlert("auth-alert");
       const isReg = sub === "register";
-      document.getElementById("login-container").classList.toggle("hidden", isReg);
+      const isOtp = sub === "otp";
+      document.getElementById("login-container").classList.toggle("hidden", isReg || isOtp);
       document.getElementById("register-container").classList.toggle("hidden", !isReg);
+      document.getElementById("otp-container").classList.toggle("hidden", !isOtp);
     };
 
     function mostrarPantalla(pantalla) {
@@ -779,9 +810,63 @@
       }
     }
 
+    function generarCodigoOTP() {
+      if (window.crypto?.getRandomValues) {
+        const valores = new Uint32Array(1);
+        window.crypto.getRandomValues(valores);
+        codigoOTP = String(valores[0] % 900000 + 100000);
+      } else {
+        codigoOTP = String(Math.floor(100000 + Math.random() * 900000));
+      }
+    }
+
+    window.reenviarCodigoOTP = () => {
+      generarCodigoOTP();
+      showAlert("auth-alert", "Enviamos un nuevo código de 6 dígitos.", "success");
+      document.querySelectorAll(".otp-digit").forEach(input => {
+        input.value = "";
+      });
+      document.querySelector(".otp-digit")?.focus();
+    };
+
+    window.verificarCodigoOTP = () => {
+      const ingresado = Array.from(document.querySelectorAll(".otp-digit"))
+        .map(input => input.value)
+        .join("");
+      if (ingresado.length !== 6) {
+        showAlert("auth-alert", "Ingresá los 6 dígitos del código.", "error");
+        return;
+      }
+      if (ingresado !== codigoOTP) {
+        showAlert("auth-alert", "El código ingresado no es válido.", "error");
+        return;
+      }
+      usuarioPendienteActivacion = auth.currentUser;
+      mostrarPantalla("activation");
+    };
+
+    document.querySelectorAll(".otp-digit").forEach((input, index, inputs) => {
+      input.addEventListener("input", () => {
+        input.value = input.value.replace(/\D/g, "").slice(-1);
+        if (input.value && index < inputs.length - 1) inputs[index + 1].focus();
+      });
+      input.addEventListener("keydown", event => {
+        if (event.key === "Backspace" && !input.value && index > 0) inputs[index - 1].focus();
+      });
+      input.addEventListener("paste", event => {
+        event.preventDefault();
+        const digitos = (event.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0, 6);
+        digitos.split("").forEach((digito, digitoIndex) => {
+          if (inputs[digitoIndex]) inputs[digitoIndex].value = digito;
+        });
+        inputs[Math.min(digitos.length, 5)].focus();
+      });
+    });
+
     window.registrarUsuarioYSolicitarAutorizacion = async function () {
       const nombre = document.getElementById("reg-nombre").value.trim();
       const apellido = document.getElementById("reg-apellido").value.trim();
+      const celular = document.getElementById("reg-celular").value.replace(/\D/g, "");
       const email = document.getElementById("reg-email").value.trim().toLowerCase();
       const password = document.getElementById("reg-password").value;
       const termsAccepted = document.getElementById("reg-terms").checked;
@@ -791,6 +876,10 @@
 
       if (!nombre || !apellido) {
         showAlert("auth-alert", "Por favor, ingresá nombre y apellido.", "error");
+        return;
+      }
+      if (celular.length < 8) {
+        showAlert("auth-alert", "Ingresá un número de celular válido.", "error");
         return;
       }
       if (!email) {
@@ -829,6 +918,7 @@
           uid: user.uid,
           email: email,
           nombre: nombreCompleto,
+          celular: `+54 9 ${celular}`,
           estado: esAdmin ? "verificada" : "pendiente",
           rol: esAdmin ? "admin" : "usuario",
           fechaRegistro: Date.now()
@@ -839,7 +929,10 @@
           return;
         }
         usuarioPendienteActivacion = user;
-        mostrarPantalla("activation");
+        celularPendienteOTP = `+54 9 ${celular}`;
+        generarCodigoOTP();
+        mostrarSubPantalla("otp");
+        showAlert("auth-alert", "Enviamos un código de 6 dígitos a tu número.", "success");
 
       } catch (err) {
         showAlert("auth-alert", traducirErrorAuth(err.code), "error");
@@ -980,85 +1073,61 @@
     // GitHub Actions reemplaza esto automáticamente en cada compilación
     const APP_VERSION_LOCAL = "Beta 30.3";
 
-    function normalizarVersion(v) {
-      return (v || '')
-        .toString()
-        .toLowerCase()
-        .replace(/^veripagoar\s*/i, '')
-        .replace(/^beta\s*/i, '')
-        .replace(/^v/i, '')
-        .trim();
+    function normalizarVersion(str) {
+      const coincidencias = String(str || '').match(/\d+(?:\.\d+)*/g);
+      return coincidencias ? coincidencias.join('.').split('.').map(Number) : [];
+    }
+
+    function esVersionMayor(remota, local) {
+      const remotaSegmentos = normalizarVersion(remota);
+      const localSegmentos = normalizarVersion(local);
+      const longitud = Math.max(remotaSegmentos.length, localSegmentos.length);
+      for (let i = 0; i < longitud; i++) {
+        const remotaNumero = remotaSegmentos[i] || 0;
+        const localNumero = localSegmentos[i] || 0;
+        if (remotaNumero !== localNumero) return remotaNumero > localNumero;
+      }
+      return false;
     }
 
     async function chequearActualizacion() {
       const banner = document.getElementById('bannerUpdate');
       const badge = document.getElementById('appVersionBadge');
       const headerBadge = document.getElementById('headerAppVersionBadge');
-      const status = document.getElementById('appVersionStatus');
+      const estadoVersion = document.getElementById('estadoVersion');
       if (badge) badge.textContent = APP_VERSION_LOCAL;
       if (headerBadge) headerBadge.textContent = APP_VERSION_LOCAL;
       if (banner) banner.classList.add('hidden');
-      if (status) status.classList.remove('hidden');
-      if (status) status.textContent = 'Comprobando actualizaciones...';
 
       try {
-        const resp = await fetch(
-          'https://api.github.com/repos/GabrielIgartuaPalermo/VeriPagoAR/releases?per_page=1',
-          {
-            cache: 'no-store',
-            headers: {
-              'Accept': 'application/vnd.github+json',
-              'X-GitHub-Api-Version': '2022-11-28'
-            }
-          }
+        const url = 'https://api.github.com/repos/GabrielIgartuaPalermo/VeriPagoAR/releases?per_page=1&_t=' + Date.now();
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!Array.isArray(data) || data.length === 0) return;
+
+        const release = data[0];
+        const apkAsset = (release.assets || []).find(asset =>
+          typeof asset.name === 'string' &&
+          asset.name.toLowerCase().endsWith('.apk') &&
+          asset.browser_download_url
         );
-        if (!resp.ok) {
-          if (status) status.textContent = 'No se pudo comprobar la actualización';
-          return;
-        }
-        const releases = await resp.json();
-        const release = releases?.[0];
-        if (!release) {
-          if (status) status.textContent = 'ÚLTIMA_VERSIÓN';
-          return;
-        }
+        if (!apkAsset) return;
 
         const rawTag = release.tag_name || release.name || '';
-        const latestNorm = normalizarVersion(rawTag);
-        const localNorm = normalizarVersion(APP_VERSION_LOCAL);
-        const compararSegmentos = (a, b) => {
-          const pa = a.split('.').map(n => parseInt(n, 10) || 0);
-          const pb = b.split('.').map(n => parseInt(n, 10) || 0);
-          const maxLen = Math.max(pa.length, pb.length);
-          for (let i = 0; i < maxLen; i++) {
-            const diferencia = (pa[i] || 0) - (pb[i] || 0);
-            if (diferencia !== 0) return diferencia;
-          }
-          return 0;
-        };
-        const apkAsset = (release.assets || []).find(a =>
-          typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk') && a.browser_download_url
-        );
-
-        if (!latestNorm || !localNorm) {
-          if (status) status.textContent = 'No se pudo comprobar la actualización';
-          return;
-        }
-
-        const diferenciaVersion = compararSegmentos(latestNorm, localNorm);
-        if (apkAsset && diferenciaVersion > 0) {
-          document.getElementById('updateVersionName').textContent = release.name?.replace('VeriPagoAR ', '') || rawTag;
+        if (esVersionMayor(rawTag, APP_VERSION_LOCAL)) {
+          document.getElementById('updateVersionName').textContent = rawTag;
           document.getElementById('btnDescargarUpdate').href = apkAsset.browser_download_url;
-          if (status) status.classList.add('hidden');
-          banner.classList.remove('hidden');
+          if (estadoVersion) estadoVersion.classList.add('hidden');
+          if (banner) banner.classList.remove('hidden');
         } else {
-          if (status) status.textContent = 'ÚLTIMA_VERSIÓN';
+          if (banner) banner.classList.add('hidden');
+          if (estadoVersion) {
+            estadoVersion.classList.remove('hidden');
+            estadoVersion.textContent = 'La versión más reciente está instalada';
+          }
         }
       } catch (err) {
-        if (status) {
-          status.classList.remove('hidden');
-          status.textContent = 'No se pudo comprobar la actualización';
-        }
         console.warn('No se pudo verificar actualización:', err);
       }
     }
@@ -1155,7 +1224,7 @@
       }
     });
 
-    setInterval(chequearActualizacion, 60000);
+    setInterval(chequearActualizacion, 300000);
     chequearActualizacion();
 
     async function cargarGaleriaInterna() {

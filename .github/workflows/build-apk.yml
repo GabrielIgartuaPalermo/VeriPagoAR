@@ -61,10 +61,12 @@ jobs:
           echo "apk_name=$APK_NAME" >> $GITHUB_OUTPUT
 
       - name: Instalar dependencias y sincronizar Capacitor
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
         run: |
           npm install
-          sed -i -E 's/const APP_VERSION_LOCAL = "[^"]*";/const APP_VERSION_LOCAL = "${{ steps.version.outputs.version_name }}";/' www/index.html
-          grep -F 'const APP_VERSION_LOCAL = "${{ steps.version.outputs.version_name }}";' www/index.html
+          sed -i -E "s/const APP_VERSION_LOCAL = \"[^\"]*\";/const APP_VERSION_LOCAL = \"$VERSION_NAME\";/" www/index.html
+          grep -F "const APP_VERSION_LOCAL = \"$VERSION_NAME\";" www/index.html
           npx cap sync android
 
       - name: Decodificar Keystore de Firma Permanente
