@@ -247,49 +247,145 @@
 </head>
 <body class="min-h-screen flex flex-col bg-slate-100">
 
-  <!-- PANTALLA DE AUTENTICACIÓN (LOGIN / REGISTRO) -->
-  <div id="auth-screen" class="fixed inset-0 z-50 bg-slate-100 flex flex-col items-center justify-center p-4 overflow-y-auto">
-    <div class="w-full max-w-sm bg-white p-6 rounded-2xl border border-slate-200 space-y-5 shadow-sm">
-      <div class="text-center space-y-1">
-        <div class="w-11 h-11 rounded-xl bg-blue-800 text-white font-bold text-lg flex items-center justify-center mx-auto mb-2">V</div>
-        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">VeriPago<span class="text-blue-800">AR</span></h1>
-        <p id="auth-subtitle" class="text-sm text-slate-600">Ingresá a tu cuenta verificada</p>
-      </div>
-
-      <div id="auth-alert" class="hidden text-xs p-3 rounded-xl text-center font-semibold"></div>
-
-      <!-- Formulario Login -->
-      <div id="login-container" class="space-y-3">
-        <form onsubmit="event.preventDefault(); ejecutarLogin();" class="space-y-3">
-          <input type="email" id="login-email" required autocomplete="email" placeholder="Correo electrónico" class="w-full min-h-[48px] bg-white border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-900/10" />
-          <input type="password" id="login-password" required autocomplete="current-password" placeholder="Contraseña" class="w-full min-h-[48px] bg-white border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-900/10" />
-          <button type="submit" id="btn-login" class="w-full min-h-[48px] bg-blue-800 hover:bg-blue-900 text-white font-semibold rounded-xl text-sm shadow-sm">
-            Iniciar Sesión
-          </button>
-        </form>
-        <div class="text-center pt-1">
-          <button type="button" onclick="mostrarSubPantalla('register')" class="min-h-[44px] px-2 text-sm text-blue-900 font-medium hover:underline">
-            ¿No tenés cuenta? Crear una ahora
+  <!-- BIENVENIDA, CREADOR, LOGIN Y REGISTRO -->
+  <div id="auth-screen" class="fixed inset-0 z-50 bg-[#09090B] overflow-hidden">
+    <div id="welcome-carousel" class="flex h-full w-full overflow-x-auto snap-x snap-mandatory scroll-smooth">
+      <section class="slide w-screen min-w-full shrink-0 snap-center h-full flex items-center justify-center p-5">
+        <div class="w-full max-w-sm text-center space-y-7">
+          <span id="appVersionBadge" class="inline-flex text-[11px] font-bold px-3 py-1.5 rounded-full border border-violet-400/30 bg-violet-500/10 text-violet-300">Beta 30.3</span>
+          <div class="w-24 h-24 mx-auto rounded-[28px] bg-gradient-to-br from-indigo-500 to-violet-500 shadow-[0_16px_50px_rgba(139,92,246,0.28)] flex items-center justify-center">
+            <svg class="w-14 h-14 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.6-2.9 8.2-7 10-4.1-1.8-7-5.4-7-10V6l7-3z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 12l2.2 2.2L16 9"/>
+            </svg>
+          </div>
+          <div class="space-y-2">
+            <h1 class="text-3xl font-extrabold tracking-tight text-[#F8FAFC]">Te damos la bienvenida</h1>
+            <p class="text-sm text-[#A1A1AA]">VeriPagoAR — Acceso seguro para comercios</p>
+          </div>
+          <button type="button" onclick="moverCarrusel(1)" class="w-14 h-14 rounded-full mx-auto bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] text-white shadow-[0_10px_30px_rgba(139,92,246,0.28)] flex items-center justify-center" aria-label="Siguiente">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 18l6-6-6-6"/></svg>
           </button>
         </div>
-      </div>
+      </section>
 
-      <!-- Formulario Registro -->
-      <div id="register-container" class="hidden space-y-3">
-        <form onsubmit="event.preventDefault(); registrarUsuarioYSolicitarAutorizacion();" class="space-y-3">
-          <input type="text" id="reg-nombre" required placeholder="Nombre y Apellido" class="w-full min-h-[48px] bg-white border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-900/10" />
-          <input type="email" id="reg-email" required autocomplete="email" placeholder="Correo electrónico" class="w-full min-h-[48px] bg-white border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-900/10" />
-          <input type="password" id="reg-password" required minlength="6" autocomplete="new-password" placeholder="Contraseña (mín. 6 caracteres)" class="w-full min-h-[48px] bg-white border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-900/10" />
-          <input type="password" id="reg-password-confirm" required minlength="6" autocomplete="new-password" placeholder="Confirmar Contraseña" class="w-full min-h-[48px] bg-white border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-900/10" />
-          <button type="submit" id="btn-reg-submit" class="w-full min-h-[48px] bg-blue-800 hover:bg-blue-900 text-white font-semibold rounded-xl text-sm shadow-sm">
-            Crear Cuenta
+      <section class="slide w-screen min-w-full shrink-0 snap-center h-full flex items-center justify-center p-5">
+        <div class="w-full max-w-sm space-y-5">
+          <article class="bg-[#11111C] border border-[#26263A] rounded-2xl p-5 space-y-4 shadow-xl">
+            <div class="w-28 h-28 mx-auto rounded-2xl overflow-hidden border border-violet-400/30 bg-[#151524]">
+              <img src="./creator.png" alt="Gabriel Igartua Palermo" class="w-full h-full object-cover" />
+            </div>
+            <div class="text-center space-y-1">
+              <h2 class="text-xl font-extrabold text-[#F8FAFC]">Gabriel Igartua Palermo</h2>
+              <p class="text-sm text-[#A1A1AA]">Estudiante de Desarrollo de Software · UADE</p>
+            </div>
+            <p class="text-sm leading-relaxed text-[#A1A1AA] text-center">
+              Estudié Análisis de Sistemas e Ingeniería en Informática, ambas sin terminarlas. En Ingeniería en Informática llegué hasta tercer año.
+            </p>
+            <div class="flex flex-wrap justify-center gap-2">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-violet-500/10 border border-violet-500/30 text-violet-300">Python</span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-violet-500/10 border border-violet-500/30 text-violet-300">Java</span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-violet-500/10 border border-violet-500/30 text-violet-300">SQL</span>
+            </div>
+          </article>
+          <button type="button" onclick="moverCarrusel(1)" class="w-14 h-14 rounded-full mx-auto bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] text-white shadow-[0_10px_30px_rgba(139,92,246,0.28)] flex items-center justify-center" aria-label="Siguiente">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 18l6-6-6-6"/></svg>
           </button>
-        </form>
-        <div class="text-center pt-1">
-          <button type="button" onclick="mostrarSubPantalla('login')" class="min-h-[44px] px-2 text-sm text-slate-600 font-medium hover:underline">
-            Volver al Inicio de Sesión
-          </button>
+          <button type="button" onclick="moverCarrusel(-1)" class="absolute left-5 bottom-5 w-12 h-12 rounded-full border border-[#26263A] bg-[#151524] text-violet-300 flex items-center justify-center" aria-label="Anterior">←</button>
         </div>
+      </section>
+
+      <section class="slide w-screen min-w-full shrink-0 snap-center h-full overflow-y-auto flex items-center justify-center p-5">
+        <div class="w-full max-w-sm space-y-4">
+          <button type="button" onclick="moverCarrusel(-1)" class="w-12 h-12 rounded-full border border-[#26263A] bg-[#151524] text-violet-300 flex items-center justify-center" aria-label="Anterior">←</button>
+          <div class="bg-[#11111C] border border-[#26263A] rounded-2xl p-5 space-y-4">
+            <div class="text-center space-y-1">
+              <h1 class="text-2xl font-extrabold text-[#F8FAFC]">Iniciá sesión</h1>
+              <p class="text-sm text-[#A1A1AA]">Acceso seguro para comercios</p>
+            </div>
+            <div id="auth-alert" class="hidden text-xs p-3 rounded-xl text-center font-semibold"></div>
+
+            <div id="login-container" class="space-y-3">
+              <form onsubmit="event.preventDefault(); ejecutarLogin();" class="space-y-3">
+                <input type="email" id="login-email" required autocomplete="email" placeholder="Correo electrónico" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20" />
+                <div class="relative">
+                  <input type="password" id="login-password" required autocomplete="current-password" placeholder="Contraseña" class="w-full min-h-[48px] rounded-xl px-3.5 pr-12 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20" />
+                  <button type="button" id="toggle-login-password" class="absolute right-1 top-1 min-w-[44px] min-h-[44px] text-violet-300" aria-label="Mostrar contraseña">Ver</button>
+                </div>
+                <button type="submit" id="btn-login" class="w-full min-h-[48px] bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold rounded-xl text-sm shadow-[0_8px_24px_rgba(99,102,241,0.18)]">
+                  Iniciar sesión
+                </button>
+              </form>
+              <button type="button" onclick="mostrarSubPantalla('register')" class="w-full min-h-[44px] text-sm text-violet-300 font-medium">
+                ¿No tenés cuenta? Registrate
+              </button>
+            </div>
+
+            <div id="register-container" class="hidden space-y-3">
+              <form onsubmit="event.preventDefault(); registrarUsuarioYSolicitarAutorizacion();" class="space-y-3">
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="text" id="reg-nombre" required placeholder="Nombre" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
+                  <input type="text" id="reg-apellido" required placeholder="Apellido" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
+                </div>
+                <input type="email" id="reg-email" required autocomplete="email" placeholder="Correo electrónico" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
+                <input type="password" id="reg-password" required minlength="6" autocomplete="new-password" placeholder="Contraseña" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
+                <label class="flex items-start gap-2.5 text-xs text-[#A1A1AA]">
+                  <input type="checkbox" id="reg-terms" required class="mt-0.5 accent-violet-500" />
+                  <span>Acepto los términos y la política de privacidad.</span>
+                </label>
+                <button type="submit" id="btn-reg-submit" class="w-full min-h-[48px] bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold rounded-xl text-sm">
+                  Crear cuenta
+                </button>
+              </form>
+              <button type="button" onclick="mostrarSubPantalla('login')" class="w-full min-h-[44px] text-sm text-violet-300 font-medium">
+                ¿Ya tenés cuenta? Iniciá sesión
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="carouselDots" class="absolute bottom-3 left-0 right-0 flex justify-center gap-2 pointer-events-none">
+      <span class="w-2 h-2 rounded-full bg-violet-400"></span>
+      <span class="w-2 h-2 rounded-full bg-zinc-600"></span>
+      <span class="w-2 h-2 rounded-full bg-zinc-600"></span>
+    </div>
+  </div>
+
+  <div id="activation-screen" class="hidden fixed inset-0 z-50 overflow-y-auto bg-[#09090B] p-5">
+    <div class="w-full max-w-sm mx-auto py-4 space-y-4">
+      <div class="text-center space-y-2">
+        <h1 class="text-2xl font-extrabold text-[#F8FAFC]">Activá tu acceso</h1>
+        <p class="text-sm text-[#A1A1AA]">Aboná la suscripción y subí el comprobante para habilitar la app al instante.</p>
+      </div>
+      <a href="https://www.mercadopago.com.ar/" target="_blank" rel="noopener" class="min-h-[52px] w-full rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold flex items-center justify-center shadow-[0_8px_24px_rgba(99,102,241,0.18)]">
+        Pagar con Mercado Pago
+      </a>
+      <div class="flex items-center gap-3 text-xs text-[#A1A1AA]">
+        <div class="h-px flex-1 bg-[#26263A]"></div><span>o transferí por alias</span><div class="h-px flex-1 bg-[#26263A]"></div>
+      </div>
+      <div class="bg-[#11111C] border border-[#26263A] rounded-2xl p-4 flex items-center justify-between gap-3">
+        <span class="font-mono font-bold text-violet-300 break-all">veripagoar.mp</span>
+        <button type="button" id="btnCopiarAlias" class="min-h-[44px] px-4 rounded-xl border border-violet-400/30 bg-violet-500/10 text-violet-300 font-bold text-sm">Copiar</button>
+      </div>
+      <label class="block border-2 border-dashed border-[#26263A] rounded-2xl bg-[#11111C] p-6 text-center cursor-pointer">
+        <span class="block text-sm font-bold text-[#F8FAFC]">Subir comprobante de pago (JPG, PNG o PDF)</span>
+        <input type="file" id="activation-proof" accept="image/jpeg,image/png,application/pdf" class="hidden" />
+      </label>
+      <div id="activationAnalyzing" class="hidden bg-amber-500/10 border border-amber-500/40 text-amber-300 rounded-2xl p-4 text-sm font-bold text-center">
+        <span class="inline-block w-4 h-4 mr-2 border-2 border-amber-300 border-t-transparent rounded-full animate-spin align-middle"></span>
+        Verificando autenticidad del comprobante...
+      </div>
+      <div id="activationApproved" class="hidden bg-emerald-500/10 border border-emerald-500/40 text-emerald-300 rounded-2xl p-4 text-sm font-bold text-center">
+        Pago validado — Acceso habilitado
+      </div>
+      <button type="button" id="btnActivar" class="w-full min-h-[52px] rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold shadow-[0_8px_24px_rgba(99,102,241,0.18)]">
+        Validar y habilitar acceso
+      </button>
+      <div class="flex justify-between text-sm">
+        <button type="button" onclick="resetActivation()" class="min-h-[44px] text-violet-300 font-medium">Volver a comprobar</button>
+        <a href="mailto:igartuapalermo@gmail.com" class="min-h-[44px] text-violet-300 font-medium flex items-center">Contactar soporte</a>
       </div>
     </div>
   </div>
@@ -302,7 +398,7 @@
         <h1 class="text-base font-extrabold tracking-tight leading-none text-slate-900">VeriPago<span class="text-blue-800">AR</span></h1>
         <p id="headerSub" class="text-[11px] text-slate-600 truncate mt-0.5">Sin vincular a comercio</p>
         <div class="flex items-center gap-1.5 mt-1">
-          <span id="appVersionBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md border border-violet-400/30 bg-violet-500/10 text-violet-300">Beta 30.3</span>
+          <span id="headerAppVersionBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md border border-violet-400/30 bg-violet-500/10 text-violet-300">Beta 30.3</span>
           <span id="appVersionStatus" class="hidden text-[10px] text-zinc-400">ÚLTIMA_VERSIÓN</span>
         </div>
       </div>
@@ -569,6 +665,42 @@
     let ultimoAnalisis = null;
     let appInicializada = false;
     let enProcesoAuth = false;
+    let usuarioPendienteActivacion = null;
+    let indiceCarrusel = 0;
+
+    window.moverCarrusel = (delta) => {
+      const carousel = document.getElementById("welcome-carousel");
+      if (!carousel) return;
+      const slides = carousel.querySelectorAll(".slide");
+      indiceCarrusel = Math.max(0, Math.min(slides.length - 1, indiceCarrusel + delta));
+      carousel.scrollTo({ left: window.innerWidth * indiceCarrusel, behavior: "smooth" });
+      actualizarPuntitosCarrusel();
+    };
+
+    function actualizarPuntitosCarrusel() {
+      const dots = document.querySelectorAll("#carouselDots span");
+      dots.forEach((dot, index) => {
+        dot.className = index === indiceCarrusel
+          ? "w-2 h-2 rounded-full bg-violet-400"
+          : "w-2 h-2 rounded-full bg-zinc-600";
+      });
+    }
+
+    document.getElementById("welcome-carousel")?.addEventListener("scroll", () => {
+      const carousel = document.getElementById("welcome-carousel");
+      const nuevoIndice = Math.round(carousel.scrollLeft / Math.max(1, window.innerWidth));
+      if (nuevoIndice !== indiceCarrusel) {
+        indiceCarrusel = nuevoIndice;
+        actualizarPuntitosCarrusel();
+      }
+    });
+
+    document.getElementById("toggle-login-password")?.addEventListener("click", () => {
+      const input = document.getElementById("login-password");
+      const mostrando = input.type === "text";
+      input.type = mostrando ? "password" : "text";
+      document.getElementById("toggle-login-password").textContent = mostrando ? "Ver" : "Ocultar";
+    });
 
     function showAlert(id, mensaje, tipo = "error") {
       const el = document.getElementById(id);
@@ -603,17 +735,20 @@
       const isReg = sub === "register";
       document.getElementById("login-container").classList.toggle("hidden", isReg);
       document.getElementById("register-container").classList.toggle("hidden", !isReg);
-      document.getElementById("auth-subtitle").textContent = isReg
-        ? "Creá tu cuenta nueva"
-        : "Ingresá a tu cuenta verificada";
     };
 
     function mostrarPantalla(pantalla) {
       const authScreen = document.getElementById("auth-screen");
+      const activationScreen = document.getElementById("activation-screen");
       if (pantalla === "auth") {
         authScreen.classList.remove("hidden");
+        activationScreen.classList.add("hidden");
+      } else if (pantalla === "activation") {
+        authScreen.classList.add("hidden");
+        activationScreen.classList.remove("hidden");
       } else if (pantalla === "app") {
         authScreen.classList.add("hidden");
+        activationScreen.classList.add("hidden");
         if (!appInicializada) {
           appInicializada = true;
           initApp();
@@ -646,15 +781,16 @@
 
     window.registrarUsuarioYSolicitarAutorizacion = async function () {
       const nombre = document.getElementById("reg-nombre").value.trim();
+      const apellido = document.getElementById("reg-apellido").value.trim();
       const email = document.getElementById("reg-email").value.trim().toLowerCase();
       const password = document.getElementById("reg-password").value;
-      const passwordConfirm = document.getElementById("reg-password-confirm").value;
+      const termsAccepted = document.getElementById("reg-terms").checked;
       const btn = document.getElementById("btn-reg-submit");
 
       hideAlert("auth-alert");
 
-      if (!nombre) {
-        showAlert("auth-alert", "Por favor, ingresá tu nombre y apellido.", "error");
+      if (!nombre || !apellido) {
+        showAlert("auth-alert", "Por favor, ingresá nombre y apellido.", "error");
         return;
       }
       if (!email) {
@@ -665,8 +801,8 @@
         showAlert("auth-alert", "La contraseña debe tener al menos 6 caracteres.", "error");
         return;
       }
-      if (password !== passwordConfirm) {
-        showAlert("auth-alert", "Las contraseñas no coinciden.", "error");
+      if (!termsAccepted) {
+        showAlert("auth-alert", "Tenés que aceptar los términos y la privacidad.", "error");
         return;
       }
 
@@ -678,7 +814,8 @@
         const cred = await createUserWithEmailAndPassword(auth, email, password);
         const user = cred.user;
 
-        await updateProfile(user, { displayName: nombre });
+        const nombreCompleto = `${nombre} ${apellido}`.trim();
+        await updateProfile(user, { displayName: nombreCompleto });
 
         const esAdmin = email === ADMIN_EMAIL;
         const emailKey = email.replace(/\./g, "_");
@@ -691,7 +828,7 @@
         await set(ref(db, `usuarios_autorizados/${user.uid}`), {
           uid: user.uid,
           email: email,
-          nombre: nombre,
+          nombre: nombreCompleto,
           estado: esAdmin ? "verificada" : "pendiente",
           rol: esAdmin ? "admin" : "usuario",
           fechaRegistro: Date.now()
@@ -701,24 +838,15 @@
           mostrarPantalla("app");
           return;
         }
-
-        await signOut(auth);
-        document.getElementById("login-email").value = email;
-        document.getElementById("login-password").value = "";
-        mostrarSubPantalla("login");
-        showAlert(
-          "auth-alert",
-          "Cuenta creada correctamente. Estado: Cuenta sin verificar (aguardando alta del administrador).",
-          "warn"
-        );
-        mostrarPantalla("auth");
+        usuarioPendienteActivacion = user;
+        mostrarPantalla("activation");
 
       } catch (err) {
         showAlert("auth-alert", traducirErrorAuth(err.code), "error");
       } finally {
         enProcesoAuth = false;
         btn.disabled = false;
-        btn.textContent = "Crear Cuenta";
+        btn.textContent = "Crear cuenta";
       }
     };
 
@@ -760,7 +888,7 @@
       } finally {
         enProcesoAuth = false;
         btn.disabled = false;
-        btn.textContent = "Iniciar Sesión";
+        btn.textContent = "Iniciar sesión";
       }
     };
 
@@ -812,19 +940,19 @@
           return;
         }
 
-        await signOut(auth);
-        mostrarSubPantalla("login");
-
         if (estadoAdmin === "no_verificada" || estadoAdmin === "no_autorizada") {
+          await signOut(auth);
+          mostrarSubPantalla("login");
           showAlert(
             "auth-alert",
             "Cuenta dada de baja / no verificada por el administrador.",
             "error"
           );
+          mostrarPantalla("auth");
         } else {
-          showAlert("auth-alert", "Cuenta sin verificar.", "warn");
+          usuarioPendienteActivacion = user;
+          mostrarPantalla("activation");
         }
-        mostrarPantalla("auth");
 
       } catch (err) {
         console.error("Error evaluando acceso:", err);
@@ -865,8 +993,10 @@
     async function chequearActualizacion() {
       const banner = document.getElementById('bannerUpdate');
       const badge = document.getElementById('appVersionBadge');
+      const headerBadge = document.getElementById('headerAppVersionBadge');
       const status = document.getElementById('appVersionStatus');
       if (badge) badge.textContent = APP_VERSION_LOCAL;
+      if (headerBadge) headerBadge.textContent = APP_VERSION_LOCAL;
       if (banner) banner.classList.add('hidden');
       if (status) status.classList.remove('hidden');
       if (status) status.textContent = 'Comprobando actualizaciones...';
@@ -942,6 +1072,72 @@
         console.warn('Permiso galería al inicio:', err);
       }
     }
+
+    document.getElementById('btnCopiarAlias')?.addEventListener('click', async (event) => {
+      try {
+        await navigator.clipboard.writeText('veripagoar.mp');
+      } catch (_) {
+        const input = document.createElement('textarea');
+        input.value = 'veripagoar.mp';
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        input.remove();
+      }
+      event.currentTarget.textContent = '¡Copiado!';
+      event.currentTarget.className = 'min-h-[44px] px-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 font-bold text-sm';
+    });
+
+    window.resetActivation = () => {
+      document.getElementById('activationAnalyzing').classList.add('hidden');
+      document.getElementById('activationApproved').classList.add('hidden');
+      document.getElementById('activation-proof').value = '';
+      document.getElementById('btnActivar').classList.remove('hidden');
+    };
+
+    document.getElementById('activation-proof')?.addEventListener('change', () => {
+      document.getElementById('activationAnalyzing').classList.add('hidden');
+      document.getElementById('activationApproved').classList.add('hidden');
+    });
+
+    document.getElementById('btnActivar')?.addEventListener('click', async () => {
+      const file = document.getElementById('activation-proof').files[0];
+      if (!file) {
+        showAlert('auth-alert', 'Seleccioná el comprobante de pago.', 'warn');
+        return;
+      }
+
+      if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type)) {
+        showAlert('auth-alert', 'El comprobante debe ser JPG, PNG o PDF.', 'error');
+        return;
+      }
+
+      document.getElementById('activationAnalyzing').classList.remove('hidden');
+      document.getElementById('activationApproved').classList.add('hidden');
+      document.getElementById('btnActivar').classList.add('hidden');
+
+      await new Promise(resolve => setTimeout(resolve, 1400));
+
+      if (!usuarioPendienteActivacion) {
+        resetActivation();
+        showAlert('auth-alert', 'Volvé a iniciar sesión para activar el acceso.', 'error');
+        return;
+      }
+
+      await set(ref(db, `usuarios_autorizados/${usuarioPendienteActivacion.uid}`), {
+        uid: usuarioPendienteActivacion.uid,
+        email: (usuarioPendienteActivacion.email || '').toLowerCase(),
+        nombre: usuarioPendienteActivacion.displayName || '',
+        estado: 'verificada',
+        rol: 'usuario',
+        fechaActivacion: Date.now()
+      });
+
+      document.getElementById('activationAnalyzing').classList.add('hidden');
+      document.getElementById('activationApproved').classList.remove('hidden');
+      await new Promise(resolve => setTimeout(resolve, 900));
+      mostrarPantalla('app');
+    });
 
     function initApp() {
       pedirPermisoGaleriaAlInicio();

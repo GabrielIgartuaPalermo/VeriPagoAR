@@ -33,20 +33,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          LAST_TAG=$(git tag -l "beta-*" | sort -V | tail -n 1)
+          LAST_TAG=$(git tag -l "beta-*" --sort=-v:refname | head -n 1)
 
           if [ -z "$LAST_TAG" ]; then
             NEXT_VER="1.1"
           else
             VER="${LAST_TAG#beta-}"
             if [[ "$VER" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
-              BASE="${VER%.*}"
-              LAST_SEGMENT="${VER##*.}"
-              if [[ "$VER" == *.* ]]; then
-                NEXT_VER="${BASE}.$((10#$LAST_SEGMENT + 1))"
-              else
-                NEXT_VER="${VER}.1"
-              fi
+              IFS='.' read -r -a SEGMENTOS <<< "$VER"
+              ULTIMO_INDICE=$((${#SEGMENTOS[@]} - 1))
+              SEGMENTOS[$ULTIMO_INDICE]=$((10#${SEGMENTOS[$ULTIMO_INDICE]} + 1))
+              NEXT_VER=$(IFS=. ; echo "${SEGMENTOS[*]}")
             else
               NEXT_VER="1.1"
             fi
