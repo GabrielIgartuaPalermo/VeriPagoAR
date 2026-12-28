@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>VeriPagoAR - Anti-Fraude y Caja en Vivo</title>
+  <title>VeriPagoAR - Anti-Fraude y Cobros en Vivo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -170,10 +170,9 @@
   </header>
 
   <!-- NAVEGACIÓN -->
-  <nav class="grid grid-cols-3 bg-white border-b border-slate-200 text-xs">
+  <nav class="grid grid-cols-2 bg-white border-b border-slate-200 text-xs">
     <button type="button" id="btnTabEscaner" onclick="cambiarTab('escaner')" class="tab-btn tab-active px-1">Verificar</button>
     <button type="button" id="btnTabEnVivo" onclick="cambiarTab('envivo')" class="tab-btn px-1">Cobros en Vivo</button>
-    <button type="button" id="btnTabCaja" onclick="cambiarTab('caja')" class="tab-btn px-1">Cierre Caja</button>
   </nav>
 
   <!-- BANNER DE ACTUALIZACIÓN AUTOMÁTICA -->
@@ -307,18 +306,6 @@
           <canvas id="canvasEla" class="w-full max-h-48 object-contain rounded-xl bg-slate-900 border border-slate-200"></canvas>
         </div>
 
-        <button type="button" id="btnAprobarManual" onclick="registrarPagoEnCaja()" class="w-full min-h-[48px] bg-slate-900 hover:bg-blue-950 text-white font-semibold text-sm rounded-xl">
-          Confirmar y sumar a caja
-        </button>
-      </div>
-
-      <!-- ÚLTIMOS 3 ANÁLISIS (REUTILIZA historialCaja) -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-xs font-bold uppercase tracking-wide text-slate-600">Últimos análisis</h3>
-          <button type="button" onclick="cambiarTab('caja')" class="min-h-[36px] text-xs font-semibold text-blue-900 hover:underline px-1">Ver historial</button>
-        </div>
-        <div id="listaUltimosAnalisis" class="space-y-2"></div>
       </div>
 
     </section>
@@ -349,21 +336,6 @@
           <p class="text-xs text-slate-600 bg-white border border-slate-200 p-4 rounded-xl text-center">Esperando acreditaciones en tiempo real...</p>
         </div>
       </div>
-    </section>
-
-    <!-- TAB 3: CIERRE DE CAJA -->
-    <section id="tabCaja" class="hidden space-y-4">
-      <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-sm">
-        <p class="text-xs text-slate-300 font-medium">Total validado hoy</p>
-        <h2 id="totalCajaHoy" class="text-3xl font-extrabold mt-1">$ 0,00</h2>
-        <p id="cantOperacionesHoy" class="text-xs text-slate-300 mt-1">0 operaciones registradas</p>
-      </div>
-
-      <div class="flex justify-between items-center">
-        <h3 class="text-xs font-bold uppercase tracking-wide text-slate-600">Historial del turno</h3>
-        <button type="button" onclick="limpiarCajaHoy()" class="min-h-[40px] px-2 text-xs font-semibold text-red-700 hover:underline">Reiniciar turno</button>
-      </div>
-      <div id="listaHistorialCaja" class="space-y-2"></div>
     </section>
 
   </main>
@@ -494,7 +466,6 @@
 
     let configComercio = JSON.parse(localStorage.getItem('veripago_cfg') || '{"codigo":"DEMO-LOCAL","titular":"","alias":"","cbu":""}');
     let ultimoAnalisis = null;
-    let historialCaja = JSON.parse(localStorage.getItem('veripago_caja') || '[]');
     let appInicializada = false;
     let enProcesoAuth = false;
     let refCobrosActiva = null;
@@ -792,35 +763,45 @@
     }
 
     async function chequearActualizacion() {
+      const banner = document.getElementById('bannerUpdate');
+      if (banner) banner.classList.add('hidden');
+
       try {
-        const resp = await fetch('https://api.github.com/repos/GabrielIgartuaPalermo/VeriPagoAR/releases?per_page=1');
+        const resp = await fetch(
+          'https://api.github.com/repos/GabrielIgartuaPalermo/VeriPagoAR/releases?per_page=1',
+          { cache: 'no-store' }
+        );
         if (!resp.ok) return;
         const releases = await resp.json();
         const release = releases?.[0];
         if (!release) return;
+
         const rawTag = release.tag_name || release.name || '';
         const latestNorm = normalizarVersion(rawTag);
         const localNorm = normalizarVersion(APP_VERSION_LOCAL);
-        const apkAsset = (release.assets || []).find(a => a.name.endsWith('.apk'));
+        const compararSegmentos = (a, b) => {
+          const pa = a.split('.').map(n => parseInt(n, 10) || 0);
+          const pb = b.split('.').map(n => parseInt(n, 10) || 0);
+          const maxLen = Math.max(pa.length, pb.length);
+          for (let i = 0; i < maxLen; i++) {
+            const diferencia = (pa[i] || 0) - (pb[i] || 0);
+            if (diferencia !== 0) return diferencia;
+          }
+          return 0;
+        };
+        const apkAsset = (release.assets || []).find(a =>
+          typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk') && a.browser_download_url
+        );
 
-        if (!latestNorm || !localNorm || latestNorm === localNorm) return;
-
-        // Solo mostrar si la versión publicada es mayor que la instalada
-        const pL = latestNorm.split('.').map(n => parseInt(n, 10) || 0);
-        const pA = localNorm.split('.').map(n => parseInt(n, 10) || 0);
-        const maxLen = Math.max(pL.length, pA.length);
-        let esMasNueva = false;
-        for (let i = 0; i < maxLen; i++) {
-          const a = pL[i] || 0;
-          const b = pA[i] || 0;
-          if (a > b) { esMasNueva = true; break; }
-          if (a < b) { esMasNueva = false; break; }
-        }
-
-        if (esMasNueva && apkAsset?.browser_download_url) {
+        if (
+          apkAsset &&
+          latestNorm &&
+          localNorm &&
+          compararSegmentos(latestNorm, localNorm) > 0
+        ) {
           document.getElementById('updateVersionName').textContent = release.name?.replace('VeriPagoAR ', '') || rawTag;
           document.getElementById('btnDescargarUpdate').href = apkAsset.browser_download_url;
-          document.getElementById('bannerUpdate').classList.remove('hidden');
+          banner.classList.remove('hidden');
         }
       } catch (err) {
         console.warn('No se pudo verificar actualización:', err);
@@ -844,19 +825,17 @@
       document.getElementById('cfgAlias').value = configComercio.alias || '';
       document.getElementById('cfgCbu').value = configComercio.cbu || '';
       document.getElementById('headerSub').textContent = `Comercio: ${configComercio.codigo || 'DEMO-LOCAL'}`;
-      renderCaja();
       suscribirCobrosEnVivo();
       iniciarPuenteNativoAndroid();
       chequearActualizacion();
     }
 
     window.cambiarTab = (tab) => {
-      ['escaner', 'envivo', 'caja'].forEach(t => {
+      ['escaner', 'envivo'].forEach(t => {
         document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
       });
       document.getElementById('btnTabEscaner').className = tab === 'escaner' ? 'tab-btn tab-active px-1' : 'tab-btn px-1';
       document.getElementById('btnTabEnVivo').className = tab === 'envivo' ? 'tab-btn tab-active px-1' : 'tab-btn px-1';
-      document.getElementById('btnTabCaja').className = tab === 'caja' ? 'tab-btn tab-active px-1' : 'tab-btn px-1';
     };
 
     async function cargarGaleriaInterna() {
@@ -1490,146 +1469,6 @@
         ul.appendChild(li);
       });
     }
-
-    window.registrarPagoEnCaja = async () => {
-      if (!ultimoAnalisis) return;
-      const codigo = configComercio.codigo || 'DEMO-LOCAL';
-
-      if (ultimoAnalisis.opId) {
-        await set(ref(db, `veripago/${codigo}/operaciones_usadas/${ultimoAnalisis.opId}`), {
-          monto: ultimoAnalisis.monto || '0',
-          entidad: ultimoAnalisis.appDetectada || '',
-          fecha: Date.now()
-        });
-      }
-
-      const numMonto = parseFloat((ultimoAnalisis.monto || '0').replace(/\./g, '').replace(',', '.')) || 0;
-      const estadoLabel = ultimoAnalisis.puntosRiesgo >= 50
-        ? 'Posible falsificación'
-        : ultimoAnalisis.puntosRiesgo >= 20
-          ? 'Revisar'
-          : 'Sin señales de alteración';
-
-      historialCaja.unshift({
-        monto: numMonto,
-        montoStr: ultimoAnalisis.monto || '0,00',
-        opId: ultimoAnalisis.opId || 'Manual',
-        estado: estadoLabel,
-        hora: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
-      });
-      localStorage.setItem('veripago_caja', JSON.stringify(historialCaja));
-      renderCaja();
-      alert('Operación registrada en caja y bloqueada contra reutilización.');
-    };
-
-    function badgeEstadoHtml(estado) {
-      if (estado === 'Posible falsificación') {
-        return { cls: 'bg-red-100 text-red-800', txt: 'Posible falsificación' };
-      }
-      if (estado === 'Revisar') {
-        return { cls: 'bg-amber-100 text-amber-800', txt: 'Revisar' };
-      }
-      return { cls: 'bg-green-100 text-green-800', txt: 'Sin señales' };
-    }
-
-    function renderUltimosTres() {
-      const cont = document.getElementById('listaUltimosAnalisis');
-      if (!cont) return;
-      cont.innerHTML = '';
-
-      const ultimos = historialCaja.slice(0, 3);
-      if (!ultimos.length) {
-        const empty = document.createElement('p');
-        empty.className = 'text-xs text-slate-500 text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200';
-        empty.textContent = 'Todavía no hay análisis registrados.';
-        cont.appendChild(empty);
-        return;
-      }
-
-      ultimos.forEach(op => {
-        const div = document.createElement('div');
-        div.className = 'bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center gap-2';
-
-        const left = document.createElement('div');
-        left.className = 'min-w-0';
-        const pM = document.createElement('p');
-        pM.className = 'text-sm font-bold text-slate-900';
-        pM.textContent = `$ ${op.montoStr}`;
-        const pMeta = document.createElement('p');
-        pMeta.className = 'text-[11px] text-slate-600 truncate';
-        pMeta.textContent = `${op.hora} hs • ID: ${op.opId}`;
-        left.appendChild(pM);
-        left.appendChild(pMeta);
-
-        const b = badgeEstadoHtml(op.estado);
-        const pill = document.createElement('span');
-        pill.className = `text-[11px] font-semibold px-2 py-1 rounded-lg shrink-0 ${b.cls}`;
-        pill.textContent = b.txt;
-
-        div.appendChild(left);
-        div.appendChild(pill);
-        cont.appendChild(div);
-      });
-    }
-
-    function renderCaja() {
-      const total = historialCaja.reduce((acc, item) => acc + item.monto, 0);
-      document.getElementById('totalCajaHoy').textContent = `$ ${total.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
-      document.getElementById('cantOperacionesHoy').textContent = `${historialCaja.length} operaciones registradas`;
-
-      renderUltimosTres();
-
-      const cont = document.getElementById('listaHistorialCaja');
-      cont.innerHTML = '';
-      if (!historialCaja.length) {
-        const empty = document.createElement('p');
-        empty.className = 'text-xs text-slate-600 text-center py-6 bg-white border border-slate-200 rounded-xl';
-        empty.textContent = 'Sin operaciones registradas hoy.';
-        cont.appendChild(empty);
-        return;
-      }
-
-      historialCaja.forEach(op => {
-        const div = document.createElement('div');
-        div.className = 'bg-white border border-slate-200 rounded-xl p-3.5 flex justify-between items-center gap-2 shadow-sm';
-
-        const left = document.createElement('div');
-        left.className = 'min-w-0';
-        const pM = document.createElement('p');
-        pM.className = 'text-sm font-bold text-slate-900';
-        pM.textContent = `$ ${op.montoStr}`;
-        const pId = document.createElement('p');
-        pId.className = 'text-[11px] text-slate-600 break-all';
-        pId.textContent = `ID: ${op.opId}`;
-        left.appendChild(pM);
-        left.appendChild(pId);
-
-        const right = document.createElement('div');
-        right.className = 'text-right shrink-0 space-y-1';
-        const spanHora = document.createElement('p');
-        spanHora.className = 'text-[11px] text-slate-600 font-medium';
-        spanHora.textContent = `${op.hora} hs`;
-        right.appendChild(spanHora);
-
-        if (op.estado) {
-          const b = badgeEstadoHtml(op.estado);
-          const pill = document.createElement('span');
-          pill.className = `inline-block text-[10px] font-semibold px-2 py-0.5 rounded ${b.cls}`;
-          pill.textContent = b.txt;
-          right.appendChild(pill);
-        }
-
-        div.appendChild(left);
-        div.appendChild(right);
-        cont.appendChild(div);
-      });
-    }
-
-    window.limpiarCajaHoy = () => {
-      historialCaja = [];
-      localStorage.setItem('veripago_caja', '[]');
-      renderCaja();
-    };
 
     function actualizarProgreso(txt, pct) {
       document.getElementById('txtProgreso').textContent = txt;
