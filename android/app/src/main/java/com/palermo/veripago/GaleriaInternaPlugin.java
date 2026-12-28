@@ -3,6 +3,7 @@ package com.palermo.veripago;
 import android.Manifest;
 import android.content.ContentResolver;
 import android.content.ContentUris;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -11,10 +12,10 @@ import android.os.Build;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.util.Size;
+import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
-import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -30,7 +31,10 @@ import java.io.InputStream;
     permissions = {
         @Permission(
             alias = "images",
-            strings = { Manifest.permission.READ_MEDIA_IMAGES }
+            strings = {
+                Manifest.permission.READ_MEDIA_IMAGES,
+                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+            }
         ),
         @Permission(
             alias = "storage",
@@ -40,36 +44,43 @@ import java.io.InputStream;
 )
 public class GaleriaInternaPlugin extends Plugin {
 
-    private String getAliasSegunAndroid() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? "images" : "storage";
+    private boolean tienePermisoReal() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) { // Android 14+
+            boolean total = ContextCompat.checkSelfPermission(getContext(), Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
+            boolean parcial = ContextCompat.checkSelfPermission(getContext(), Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED;
+            return total || parcial;
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) { // Android 13
+            return ContextCompat.checkSelfPermission(getContext(), Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
+        } else { // Android 12 o menor
+            return ContextCompat.checkSelfPermission(getContext(), Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+        }
     }
 
     @PluginMethod
     public void pedirPermiso(PluginCall call) {
-        String alias = getAliasSegunAndroid();
-        if (getPermissionState(alias) == PermissionState.GRANTED) {
+        if (tienePermisoReal()) {
             JSObject ret = new JSObject();
             ret.put("granted", true);
             call.resolve(ret);
         } else {
+            String alias = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? "images" : "storage";
             requestPermissionForAlias(alias, call, "permisoCallback");
         }
     }
 
     @PermissionCallback
     private void permisoCallback(PluginCall call) {
-        String alias = getAliasSegunAndroid();
         JSObject ret = new JSObject();
-        ret.put("granted", getPermissionState(alias) == PermissionState.GRANTED);
+        ret.put("granted", tienePermisoReal());
         call.resolve(ret);
     }
 
     @PluginMethod
     public void obtenerFotosRecientes(PluginCall call) {
         int cantidad = call.getInt("quantity", 12);
-        String alias = getAliasSegunAndroid();
 
-        if (getPermissionState(alias) != PermissionState.GRANTED) {
+        if (!tienePermisoReal()) {
+            String alias = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? "images" : "storage";
             requestPermissionForAlias(alias, call, "permisoParaFotosCallback");
             return;
         }
@@ -79,8 +90,7 @@ public class GaleriaInternaPlugin extends Plugin {
 
     @PermissionCallback
     private void permisoParaFotosCallback(PluginCall call) {
-        String alias = getAliasSegunAndroid();
-        if (getPermissionState(alias) == PermissionState.GRANTED) {
+        if (tienePermisoReal()) {
             int cantidad = call.getInt("quantity", 12);
             leerFotos(call, cantidad);
         } else {
