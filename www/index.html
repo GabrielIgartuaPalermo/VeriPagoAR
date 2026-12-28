@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>VeriPagoAR - Anti-Fraude y Cobros en Vivo</title>
+  <title>VeriPagoAR - Verificador de Comprobantes</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -27,8 +27,8 @@
     body {
       background-color: var(--bg-app);
       background-image:
-        radial-gradient(circle at 15% 10%, rgba(139, 92, 246, 0.10), transparent 28rem),
-        radial-gradient(circle at 85% 20%, rgba(99, 102, 241, 0.08), transparent 24rem),
+        radial-gradient(circle at 15% 10%, rgba(139, 92, 246, 0.12), transparent 28rem),
+        radial-gradient(circle at 85% 20%, rgba(99, 102, 241, 0.10), transparent 24rem),
         linear-gradient(rgba(167, 139, 250, 0.025) 1px, transparent 1px),
         linear-gradient(90deg, rgba(167, 139, 250, 0.025) 1px, transparent 1px);
       background-size: auto, auto, 32px 32px, 32px 32px;
@@ -303,7 +303,7 @@
         <p id="headerSub" class="text-[11px] text-slate-600 truncate mt-0.5">Sin vincular a comercio</p>
         <div class="flex items-center gap-1.5 mt-1">
           <span id="appVersionBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md border border-violet-400/30 bg-violet-500/10 text-violet-300">Beta 28</span>
-          <span id="appVersionStatus" class="hidden text-[10px] text-zinc-400">La aplicación ya está en su última versión</span>
+          <span id="appVersionStatus" class="hidden text-[10px] text-zinc-400">ÚLTIMA_VERSIÓN</span>
         </div>
       </div>
     </div>
@@ -316,12 +316,6 @@
       </button>
     </div>
   </header>
-
-  <!-- NAVEGACIÓN -->
-  <nav class="grid grid-cols-2 bg-white border-b border-slate-200 text-xs">
-    <button type="button" id="btnTabEscaner" onclick="cambiarTab('escaner')" class="tab-btn tab-active px-1">Verificar</button>
-    <button type="button" id="btnTabEnVivo" onclick="cambiarTab('envivo')" class="tab-btn px-1">Cobros en Vivo</button>
-  </nav>
 
   <!-- BANNER DE ACTUALIZACIÓN AUTOMÁTICA -->
   <div id="bannerUpdate" class="hidden bg-gradient-to-r from-indigo-500 to-violet-500 text-white px-4 py-2.5 text-xs flex items-center justify-between gap-2">
@@ -336,19 +330,6 @@
 
   <!-- CONTENIDO PRINCIPAL -->
   <main class="flex-1 p-4 max-w-lg mx-auto w-full space-y-4 pb-8">
-
-    <!-- ALERTA DE COBRO EN VIVO -->
-    <div id="alertaCobroVivo" class="hidden bg-green-50 border border-green-300 rounded-2xl p-4 fade-up">
-      <div class="flex justify-between items-start gap-2">
-        <div class="flex-1 min-w-0">
-          <span class="text-[11px] uppercase tracking-wide bg-green-700 text-white font-bold px-2 py-0.5 rounded">Acreditación confirmada</span>
-          <h2 id="vivoMonto" class="text-2xl font-extrabold text-green-950 mt-1.5">$ 0</h2>
-          <p id="vivoDetalle" class="text-xs text-green-900 mt-0.5 break-words">De: ---</p>
-          <p id="vivoApp" class="text-[11px] text-green-800 mt-0.5">Vía ---</p>
-        </div>
-        <button type="button" onclick="document.getElementById('alertaCobroVivo').classList.add('hidden')" class="min-w-[40px] min-h-[40px] text-green-800 text-lg font-bold flex items-center justify-center rounded-lg hover:bg-green-100">✕</button>
-      </div>
-    </div>
 
     <!-- TAB 1: VERIFICAR COMPROBANTE (INICIO) -->
     <section id="tabEscaner" class="space-y-4">
@@ -458,34 +439,6 @@
 
     </section>
 
-    <!-- TAB 2: COBROS EN VIVO -->
-    <section id="tabEnVivo" class="hidden space-y-4">
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-slate-900">Monitor de notificaciones</h2>
-          <span id="estadoListenerBadge" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">Modo Mostrador</span>
-        </div>
-        <p class="text-xs text-slate-600 leading-relaxed">
-          Si este teléfono es el del <b>Dueño</b>, activá el permiso de lectura de cobros para reenviar automáticamente al mostrador cada transferencia recibida en Mercado Pago, MODO, Cuenta DNI, Ualá o Bancos (sin mostrar tu saldo).
-        </p>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <button type="button" onclick="activarModoDueno()" class="flex-1 min-h-[48px] bg-blue-800 hover:bg-blue-900 text-white font-semibold text-xs py-2.5 px-3 rounded-xl">
-            Activar en teléfono dueño
-          </button>
-          <button type="button" onclick="simularCobroPrueba()" class="min-h-[48px] bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 font-semibold text-xs py-2.5 px-4 rounded-xl">
-            Probar alerta
-          </button>
-        </div>
-      </div>
-
-      <div class="space-y-2">
-        <h3 class="text-xs font-bold uppercase tracking-wide text-slate-600">Últimas acreditaciones recibidas</h3>
-        <div id="listaCobrosVivo" class="space-y-2">
-          <p class="text-xs text-slate-600 bg-white border border-slate-200 p-4 rounded-xl text-center">Esperando acreditaciones en tiempo real...</p>
-        </div>
-      </div>
-    </section>
-
   </main>
 
   <!-- RECUADRO INFERIOR (BOTTOM SHEET) CON GALERÍA INTERNA -->
@@ -552,7 +505,7 @@
   <!-- FIREBASE + LÓGICA DE AUTENTICACIÓN Y FORENSE UNIVERSAL BCRA -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, push, set, get, onChildAdded, query, limitToLast, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
     import {
       getAuth,
       createUserWithEmailAndPassword,
@@ -616,7 +569,6 @@
     let ultimoAnalisis = null;
     let appInicializada = false;
     let enProcesoAuth = false;
-    let refCobrosActiva = null;
 
     function showAlert(id, mensaje, tipo = "error") {
       const el = document.getElementById(id);
@@ -931,7 +883,7 @@
         const releases = await resp.json();
         const release = releases?.[0];
         if (!release) {
-          if (status) status.textContent = 'La aplicación ya está en su última versión';
+          if (status) status.textContent = 'ÚLTIMA_VERSIÓN';
           return;
         }
 
@@ -964,7 +916,7 @@
           if (status) status.classList.add('hidden');
           banner.classList.remove('hidden');
         } else {
-          if (status) status.textContent = 'La aplicación ya está en su última versión';
+          if (status) status.textContent = 'ÚLTIMA_VERSIÓN';
         }
       } catch (err) {
         if (status) {
@@ -992,8 +944,6 @@
       document.getElementById('cfgAlias').value = configComercio.alias || '';
       document.getElementById('cfgCbu').value = configComercio.cbu || '';
       document.getElementById('headerSub').textContent = `Comercio: ${configComercio.codigo || 'DEMO-LOCAL'}`;
-      suscribirCobrosEnVivo();
-      iniciarPuenteNativoAndroid();
       chequearActualizacion();
     }
 
@@ -1004,14 +954,6 @@
     });
 
     setInterval(chequearActualizacion, 60000);
-
-    window.cambiarTab = (tab) => {
-      ['escaner', 'envivo'].forEach(t => {
-        document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
-      });
-      document.getElementById('btnTabEscaner').className = tab === 'escaner' ? 'tab-btn tab-active px-1' : 'tab-btn px-1';
-      document.getElementById('btnTabEnVivo').className = tab === 'envivo' ? 'tab-btn tab-active px-1' : 'tab-btn px-1';
-    };
 
     async function cargarGaleriaInterna() {
       const estado = document.getElementById('galeriaInternaEstado');
@@ -1094,112 +1036,7 @@
       localStorage.setItem('veripago_cfg', JSON.stringify(configComercio));
       document.getElementById('headerSub').textContent = `Comercio: ${configComercio.codigo}`;
       cerrarModalConfig();
-      suscribirCobrosEnVivo();
     };
-
-    async function iniciarPuenteNativoAndroid() {
-      const plugin = window.Capacitor?.Plugins?.NotificacionCobro;
-      if (!plugin) return;
-
-      const { habilitado } = await plugin.verificarPermiso();
-      if (habilitado) {
-        document.getElementById('estadoListenerBadge').textContent = 'Escuchando (Dueño)';
-        document.getElementById('estadoListenerBadge').className = 'text-[11px] px-2.5 py-1 rounded-lg bg-green-100 text-green-800 font-semibold';
-      }
-
-      plugin.addListener('cobroDetectado', async (data) => {
-        const textoCompleto = `${data.titulo} ${data.texto}`;
-        const esCobro = /(recibiste|te transfiri|transferencia recibida|pago recibido|acredit|ingres)/i.test(textoCompleto);
-        if (!esCobro) return;
-
-        const matchMonto = textoCompleto.match(/\$\s?([\d.,]+)/);
-        const monto = matchMonto ? matchMonto[1] : 'Monto detectado';
-        const appNombre = data.paquete.includes('mercadopago') ? 'Mercado Pago' :
-                          data.paquete.includes('modo') ? 'MODO' :
-                          data.paquete.includes('cuentadni') ? 'Cuenta DNI' : 'Banco / Billetera';
-
-        const codigo = configComercio.codigo || 'DEMO-LOCAL';
-        await push(ref(db, `veripago/${codigo}/cobros_vivo`), {
-          monto: `$ ${monto}`,
-          detalle: (data.texto || '').slice(0, 90),
-          app: appNombre,
-          timestamp: Date.now()
-        });
-      });
-    }
-
-    window.activarModoDueno = async () => {
-      const plugin = window.Capacitor?.Plugins?.NotificacionCobro;
-      if (!plugin) {
-        alert('Esta función requiere la app instalada en Android. En el celular te abrirá los Ajustes para habilitar "VeriPagoAR Monitor de Cobros".');
-        return;
-      }
-      await plugin.abrirAjustesPermiso();
-    };
-
-    window.simularCobroPrueba = async () => {
-      const codigo = configComercio.codigo || 'DEMO-LOCAL';
-      await push(ref(db, `veripago/${codigo}/cobros_vivo`), {
-        monto: "$ 14.500,00",
-        detalle: "Recibiste $ 14.500 de Juan Carlos Pérez",
-        app: "Mercado Pago (Prueba)",
-        timestamp: Date.now()
-      });
-    };
-
-    function suscribirCobrosEnVivo() {
-      if (refCobrosActiva) {
-        off(refCobrosActiva);
-      }
-      const codigo = configComercio.codigo || 'DEMO-LOCAL';
-      const listaEl = document.getElementById('listaCobrosVivo');
-      listaEl.innerHTML = '';
-      refCobrosActiva = query(ref(db, `veripago/${codigo}/cobros_vivo`), limitToLast(15));
-      const inicio = Date.now() - 10000;
-
-      onChildAdded(refCobrosActiva, (snap) => {
-        const val = snap.val();
-        if (!val) return;
-        const hora = new Date(val.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-
-        const item = document.createElement('div');
-        item.className = 'bg-white border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-2 shadow-sm';
-
-        const infoDiv = document.createElement('div');
-        infoDiv.className = 'min-w-0';
-        const pMonto = document.createElement('p');
-        pMonto.className = 'text-sm font-bold text-slate-900';
-        pMonto.textContent = val.monto || '$ 0';
-
-        const pDet = document.createElement('p');
-        pDet.className = 'text-xs text-slate-700 break-words';
-        pDet.textContent = val.detalle || '';
-
-        const pMeta = document.createElement('p');
-        pMeta.className = 'text-[11px] text-slate-500 mt-0.5';
-        pMeta.textContent = `${val.app || 'App'} • ${hora} hs`;
-
-        infoDiv.appendChild(pMonto);
-        infoDiv.appendChild(pDet);
-        infoDiv.appendChild(pMeta);
-
-        const badge = document.createElement('span');
-        badge.className = 'text-[11px] bg-green-50 text-green-800 border border-green-200 px-2 py-1 rounded-lg font-bold shrink-0';
-        badge.textContent = 'OK';
-
-        item.appendChild(infoDiv);
-        item.appendChild(badge);
-        listaEl.prepend(item);
-
-        if (val.timestamp >= inicio) {
-          document.getElementById('vivoMonto').textContent = val.monto;
-          document.getElementById('vivoDetalle').textContent = val.detalle;
-          document.getElementById('vivoApp').textContent = `Vía ${val.app} • ${hora} hs`;
-          document.getElementById('alertaCobroVivo').classList.remove('hidden');
-          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-        }
-      });
-    }
 
     // =========================================================================
     // MOTOR DE VALIDACIÓN MATEMÁTICA BCRA / AFIP / COELSA (UNIVERSAL ARGENTINA)
