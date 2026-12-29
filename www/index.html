@@ -491,9 +491,9 @@
           </span>
         </div>
 
-        <a id="mpConectar" target="_blank" rel="noopener noreferrer" class="w-full min-h-[48px] rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold text-sm flex items-center justify-center shadow-[0_8px_24px_rgba(99,102,241,0.18)]">
+        <button type="button" id="mpConectar" class="w-full min-h-[48px] rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold text-sm flex items-center justify-center shadow-[0_8px_24px_rgba(99,102,241,0.18)]">
           Conectar mi Mercado Pago
-        </a>
+        </button>
 
         <div class="space-y-1">
           <p class="font-mono text-[9px] uppercase tracking-[0.16em] text-[#A1A1AA]">PAGOS RECIBIDOS</p>
@@ -1373,7 +1373,35 @@
 
       const conectar = document.getElementById("mpConectar");
       const badge = document.getElementById("mpEstadoBadge");
-      conectar.href = `https://veripagoar-mp-backend.onrender.com/mp/connect?comercioId=${encodeURIComponent(comercioId)}`;
+      conectar.onclick = async () => {
+        try {
+          const usuario = auth.currentUser;
+          if (!usuario || usuario.uid !== comercioId) return;
+          const idToken = await usuario.getIdToken();
+          const respuesta = await fetch(
+            "https://veripagoar-mp-backend.onrender.com/mp/connect/start",
+            {
+              method: "POST",
+              headers: {
+                "Authorization": `Bearer ${idToken}`,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({ comercioId })
+            }
+          );
+          if (!respuesta.ok) return;
+          const datos = await respuesta.json();
+          if (datos.url) {
+            const oauthUrl = new URL(datos.url);
+            if (oauthUrl.protocol === "https:" &&
+                oauthUrl.hostname === "auth.mercadopago.com.ar") {
+              window.open(oauthUrl.href, "_blank", "noopener,noreferrer");
+            }
+          }
+        } catch (error) {
+          console.warn("No se pudo iniciar la vinculación con Mercado Pago:", error);
+        }
+      };
 
       mpEstadoRef = ref(db, `comercios/${comercioId}/mp_estado`);
       onValue(mpEstadoRef, snapshot => {
@@ -1448,7 +1476,7 @@
           return;
         }
 
-        grid.innerHTML = '';
+        grid.replaceChildren();
         items.forEach((f) => {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -1970,7 +1998,7 @@
       document.getElementById('metaBar').style.width = `${res.softwareOrigen && res.softwareOrigen !== 'Imagen directa / Captura' ? 70 : 45}%`;
 
       const ul = document.getElementById('listaHallazgos');
-      ul.innerHTML = '';
+      ul.replaceChildren();
       res.hallazgos.forEach(h => {
         const li = document.createElement('li');
         li.className = h.tipo === 'rojo'
