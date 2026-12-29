@@ -333,6 +333,7 @@
                   <span class="px-3 flex items-center text-sm text-violet-300 border-r border-[#26263A]">+54 9</span>
                   <input type="tel" id="reg-celular" required inputmode="tel" autocomplete="tel" placeholder="Número de celular" class="min-w-0 flex-1 border-0 rounded-none px-3 text-sm outline-none" />
                 </div>
+                <input type="date" id="reg-fecha-nacimiento" required max="2008-12-31" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
                 <input type="email" id="reg-email" required autocomplete="email" placeholder="Correo electrónico" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
                 <input type="password" id="reg-password" required minlength="6" autocomplete="new-password" placeholder="Contraseña" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
                 <div class="rounded-xl border border-[#26263A] bg-[#151524] p-3 space-y-2">
@@ -352,7 +353,7 @@
                 </div>
                 <label class="flex items-start gap-2.5 text-xs text-[#A1A1AA]">
                   <input type="checkbox" id="reg-terms" required class="mt-0.5 accent-violet-500" />
-                  <span>Acepto los términos y la política de privacidad.</span>
+                  <span>Acepto los <a href="terminos.html" target="_blank" rel="noopener" class="text-violet-300 underline">términos</a> y la <a href="privacidad.html" target="_blank" rel="noopener" class="text-violet-300 underline">política de privacidad</a>.</span>
                 </label>
                 <button type="submit" id="btn-reg-submit" class="w-full min-h-[48px] bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold rounded-xl text-sm">
                   Crear cuenta
@@ -959,6 +960,7 @@
       const nombre = document.getElementById("reg-nombre").value.trim();
       const apellido = document.getElementById("reg-apellido").value.trim();
       const celular = document.getElementById("reg-celular").value.replace(/\D/g, "");
+      const fechaNacimiento = document.getElementById("reg-fecha-nacimiento").value;
       const email = document.getElementById("reg-email").value.trim().toLowerCase();
       const password = document.getElementById("reg-password").value;
       const termsAccepted = document.getElementById("reg-terms").checked;
@@ -972,6 +974,15 @@
       }
       if (celular.length < 8) {
         showAlert("auth-alert", "Ingresá un número de celular válido.", "error");
+        return;
+      }
+      const nacimiento = new Date(`${fechaNacimiento}T00:00:00`);
+      const hoy = new Date();
+      let edad = hoy.getFullYear() - nacimiento.getFullYear();
+      const mes = hoy.getMonth() - nacimiento.getMonth();
+      if (mes < 0 || (mes === 0 && hoy.getDate() < nacimiento.getDate())) edad--;
+      if (!fechaNacimiento || Number.isNaN(nacimiento.getTime()) || edad < 18) {
+        showAlert("auth-alert", "Debés ser mayor de 18 años para registrarte.", "error");
         return;
       }
       if (!email) {
@@ -1397,6 +1408,7 @@
               sha256: manifest.webZipSha256,
               version: manifest.webVersion
             });
+            window.location.reload();
             return;
           }
           if (estadoVersion) {
@@ -1636,20 +1648,32 @@
                 "Authorization": `Bearer ${idToken}`,
                 "Content-Type": "application/json"
               },
-              body: JSON.stringify({ comercioId })
+              body: JSON.stringify({ comercioId, countryCode: "AR" })
             }
           );
-          if (!respuesta.ok) return;
+          if (!respuesta.ok) {
+            const texto = await respuesta.text();
+            alert(texto || "No se pudo iniciar la conexión con Mercado Pago.");
+            return;
+          }
           const datos = await respuesta.json();
           if (datos.url) {
             const oauthUrl = new URL(datos.url);
             if (oauthUrl.protocol === "https:" &&
                 oauthUrl.hostname === "auth.mercadopago.com.ar") {
-              window.open(oauthUrl.href, "_blank", "noopener,noreferrer");
+              const Browser = window.Capacitor?.Plugins?.Browser;
+              if (Browser?.open) {
+                await Browser.open({ url: oauthUrl.href });
+              } else {
+                window.open(oauthUrl.href, "_blank", "noopener,noreferrer");
+              }
+            } else {
+              alert("El backend devolvió una URL OAuth inválida.");
             }
           }
         } catch (error) {
           console.warn("No se pudo iniciar la vinculación con Mercado Pago:", error);
+          alert("No se pudo abrir Mercado Pago. Revisá tu conexión e intentá nuevamente.");
         }
       };
 
@@ -1706,7 +1730,7 @@
       }
     });
 
-    setInterval(chequearActualizacion, 300000);
+    setInterval(chequearActualizacion, 60000);
     chequearActualizacion();
 
     async function cargarGaleriaInterna() {
