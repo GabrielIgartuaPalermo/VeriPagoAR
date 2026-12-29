@@ -57,7 +57,7 @@ jobs:
             fi
           fi
 
-          NEW_CODE=$((100 + ${{ github.run_number }}))
+          NEW_CODE=$((104 + ${{ github.run_number }}))
           VERSION_NAME="Beta ${NEXT_VER}"
           TAG_NAME="beta-${NEXT_VER}"
           APK_NAME="VeriPagoAR-Beta-${NEXT_VER}.apk"
@@ -98,6 +98,22 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk "android/app/build/outputs/apk/release/${{ steps.version.outputs.apk_name }}"
 
+      - name: Crear paquete web OTA y manifiesto firmado
+        run: |
+          WEB_ZIP="VeriPagoAR-Web-${{ steps.version.outputs.beta_num }}.zip"
+          MANIFEST="VeriPagoAR-Update-${{ steps.version.outputs.beta_num }}.json"
+          cd www
+          zip -qr "../android/app/build/outputs/apk/release/$WEB_ZIP" .
+          cd ..
+          APK_SHA=$(sha256sum "android/app/build/outputs/apk/release/${{ steps.version.outputs.apk_name }}" | awk '{print $1}')
+          WEB_SHA=$(sha256sum "android/app/build/outputs/apk/release/$WEB_ZIP" | awk '{print $1}')
+          APK_URL="https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.tag_name }}/${{ steps.version.outputs.apk_name }}"
+          WEB_URL="https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.tag_name }}/$WEB_ZIP"
+          printf '{"versionCode":%s,"versionName":"%s","tag":"%s","apkUrl":"%s","apkSha256":"%s","webVersion":"%s","webZipUrl":"%s","webZipSha256":"%s","fecha":%s}\n' \
+            "${{ steps.version.outputs.version_code }}" "${{ steps.version.outputs.version_name }}" "${{ steps.version.outputs.tag_name }}" \
+            "$APK_URL" "$APK_SHA" "${{ steps.version.outputs.version_name }}" "$WEB_URL" "$WEB_SHA" "$(date +%s)000" \
+            > "android/app/build/outputs/apk/release/$MANIFEST"
+
       - name: Subir APK generado (Artifact)
         uses: actions/upload-artifact@v4
         with:
@@ -111,14 +127,9 @@ jobs:
           name: "VeriPagoAR ${{ steps.version.outputs.version_name }}"
           prerelease: true
           make_latest: "true"
-          files: android/app/build/outputs/apk/release/${{ steps.version.outputs.apk_name }}
+          files: |
+            android/app/build/outputs/apk/release/${{ steps.version.outputs.apk_name }}
+            android/app/build/outputs/apk/release/VeriPagoAR-Web-${{ steps.version.outputs.beta_num }}.zip
+            android/app/build/outputs/apk/release/VeriPagoAR-Update-${{ steps.version.outputs.beta_num }}.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Publicar versión en Firebase para auto-update
-        run: |
-          APK_URL="https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.tag_name }}/${{ steps.version.outputs.apk_name }}"
-          curl -X PUT \
-            -H "Content-Type: application/json" \
-            -d "{\"versionName\":\"${{ steps.version.outputs.version_name }}\",\"versionCode\":${{ steps.version.outputs.version_code }},\"apkUrl\":\"$APK_URL\",\"fecha\":$(date +%s)000}" \
-            "https://veripagoar-app-default-rtdb.firebaseio.com/app_meta/ultima_version.json"

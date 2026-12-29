@@ -69,7 +69,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, get, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
     const firebaseConfig = {
@@ -210,8 +210,11 @@
     window.cambiarEstadoUsuario = async function(uid, nuevoEstado) {
       if (!uid) return;
       try {
+        const snap = await get(ref(db, `usuarios_autorizados/${uid}`));
+        const emailUsuario = snap.val()?.email || "";
         await update(ref(db, `usuarios_autorizados/${uid}`), {
           estado: nuevoEstado,
+          rol: nuevoEstado === "verificada" && emailUsuario.toLowerCase() === ADMIN_EMAIL ? "admin" : "usuario",
           fechaRespuesta: Date.now(),
           respondidoPor: ADMIN_EMAIL
         });

@@ -335,6 +335,21 @@
                 </div>
                 <input type="email" id="reg-email" required autocomplete="email" placeholder="Correo electrónico" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
                 <input type="password" id="reg-password" required minlength="6" autocomplete="new-password" placeholder="Contraseña" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
+                <div class="rounded-xl border border-[#26263A] bg-[#151524] p-3 space-y-2">
+                  <div class="flex items-center gap-3">
+                    <div class="w-14 h-14 rounded-xl overflow-hidden bg-[#26263A] flex items-center justify-center shrink-0">
+                      <img id="profilePhotoPreview" alt="Vista previa foto de perfil" class="hidden w-full h-full object-cover" />
+                      <span id="profilePhotoRegistrationFallback" class="text-violet-300 text-xl font-bold">U</span>
+                    </div>
+                    <div class="min-w-0">
+                      <button type="button" id="profilePhotoSelect" class="min-h-[44px] px-3 rounded-xl border border-violet-400/30 bg-violet-500/10 text-violet-300 text-sm font-bold">
+                        Elegir foto de perfil
+                      </button>
+                      <p id="profilePhotoStatus" class="text-[10px] text-[#A1A1AA] mt-1">JPG, PNG o WebP · máx. 5 MB</p>
+                    </div>
+                  </div>
+                  <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/webp" class="hidden" />
+                </div>
                 <label class="flex items-start gap-2.5 text-xs text-[#A1A1AA]">
                   <input type="checkbox" id="reg-terms" required class="mt-0.5 accent-violet-500" />
                   <span>Acepto los términos y la política de privacidad.</span>
@@ -405,10 +420,10 @@
         Verificando autenticidad del comprobante...
       </div>
       <div id="activationApproved" class="hidden bg-emerald-500/10 border border-emerald-500/40 text-emerald-300 rounded-2xl p-4 text-sm font-bold text-center">
-        Pago validado — Acceso habilitado
+        Comprobante enviado — El administrador revisará la solicitud
       </div>
       <button type="button" id="btnActivar" class="w-full min-h-[52px] rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold shadow-[0_8px_24px_rgba(99,102,241,0.18)]">
-        Validar y habilitar acceso
+        Enviar comprobante
       </button>
       <div class="flex justify-between text-sm">
         <button type="button" onclick="resetActivation()" class="min-h-[44px] text-violet-300 font-medium">Volver a comprobar</button>
@@ -435,9 +450,19 @@
         </div>
       </div>
       <button type="button" onclick="abrirModalConfig()" class="w-10 h-10 rounded-xl border border-[#26263A] bg-[#151524] text-violet-300 font-bold" title="Datos de comercio">⚙</button>
-      <button type="button" onclick="cerrarSesion()" class="hidden min-h-[40px] px-2 text-xs text-[#A1A1AA]" title="Cerrar sesión">Salir</button>
+      <button type="button" id="profilePhotoButton" class="w-10 h-10 rounded-xl border border-[#26263A] bg-[#151524] overflow-hidden flex items-center justify-center" title="Perfil y cerrar sesión" aria-label="Perfil y cerrar sesión">
+        <img id="profilePhotoImage" alt="Foto de perfil" class="hidden w-full h-full object-cover" />
+        <span id="profilePhotoFallback" class="text-violet-300 font-bold">U</span>
+      </button>
     </div>
   </header>
+  <div id="profileMenu" class="hidden fixed right-4 top-[70px] z-40 w-64 rounded-2xl border border-[#26263A] bg-[#11111C] shadow-2xl p-3">
+    <p id="profileMenuName" class="text-sm font-bold text-[#F8FAFC] truncate">Usuario</p>
+    <p id="profileMenuEmail" class="text-xs text-[#A1A1AA] truncate mt-0.5"></p>
+    <button type="button" id="profileLogoutButton" class="w-full mt-3 min-h-[44px] rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-300 text-sm font-bold">
+      Cerrar sesión
+    </button>
+  </div>
 
   <!-- BANNER DE ACTUALIZACIÓN AUTOMÁTICA -->
   <div id="bannerUpdate" class="hidden bg-[#151524] border-b border-violet-400/20 text-white px-4 py-2 text-xs flex items-center justify-between gap-3">
@@ -632,7 +657,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z" />
           </svg>
           <span>Elegir PDF u otro archivo</span>
-          <input type="file" id="comprobantePago" accept="application/pdf,image/png,image/jpeg,image/webp" class="hidden" onchange="handleComprobantePago(event)" />
+          <input type="file" id="comprobantePago" accept="application/pdf,image/png,image/jpeg" class="hidden" onchange="handleComprobantePago(event)" />
         </label>
       </div>
     </div>
@@ -691,6 +716,12 @@
       onAuthStateChanged,
       signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getStorage,
+      ref as storageRef,
+      uploadBytes,
+      getBlob
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyALzp4wrCvJl6-ckbE-R5ZQDldaXGXrJ1k",
@@ -706,6 +737,7 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const auth = getAuth(app);
+    const storage = getStorage(app);
 
     const ADMIN_EMAIL = "igartuapalermo@gmail.com";
 
@@ -753,6 +785,9 @@
     let mpEstadoRef = null;
     let mpIngresosRef = null;
     let mpIngresosConfigurado = false;
+    let profilePhotoComprimida = null;
+    let profilePhotoPreviewUrl = null;
+    let profileObjectUrl = null;
 
     window.moverCarrusel = (delta) => {
       const carousel = document.getElementById("welcome-carousel");
@@ -956,14 +991,15 @@
       btn.textContent = "Creando cuenta...";
       enProcesoAuth = true;
 
+      let accountCreated = false;
       try {
         const cred = await createUserWithEmailAndPassword(auth, email, password);
         const user = cred.user;
+        accountCreated = true;
 
         const nombreCompleto = `${nombre} ${apellido}`.trim();
         await updateProfile(user, { displayName: nombreCompleto });
 
-        const esAdmin = email === ADMIN_EMAIL;
         const emailKey = email.replace(/\./g, "_");
 
         await set(ref(db, `usuarios_por_correo/${emailKey}`), {
@@ -971,20 +1007,35 @@
           email: email
         });
 
+        let fotoPerfilPath = null;
+        if (profilePhotoComprimida) {
+          fotoPerfilPath = `perfiles/${user.uid}/profile.jpg`;
+          await uploadBytes(storageRef(storage, fotoPerfilPath), profilePhotoComprimida, {
+            contentType: "image/jpeg",
+            cacheControl: "private,max-age=3600"
+          });
+        }
+
         await set(ref(db, `usuarios_autorizados/${user.uid}`), {
           uid: user.uid,
           email: email,
           nombre: nombreCompleto,
           celular: `+54 9 ${celular}`,
-          estado: esAdmin ? "verificada" : "pendiente",
-          rol: esAdmin ? "admin" : "usuario",
+          estado: "pendiente",
+          rol: "usuario",
+          foto_perfil_path: fotoPerfilPath,
+          foto_perfil_updated_at: fotoPerfilPath ? Date.now() : null,
           fechaRegistro: Date.now()
         });
 
-        if (esAdmin) {
-          mostrarPantalla("app");
-          return;
-        }
+        profilePhotoComprimida = null;
+        if (profilePhotoPreviewUrl) URL.revokeObjectURL(profilePhotoPreviewUrl);
+        profilePhotoPreviewUrl = null;
+        document.getElementById("profilePhotoInput").value = "";
+        document.getElementById("profilePhotoPreview").classList.add("hidden");
+        document.getElementById("profilePhotoRegistrationFallback").classList.remove("hidden");
+        document.getElementById("profilePhotoStatus").textContent = "JPG, PNG o WebP · máx. 5 MB";
+
         usuarioPendienteActivacion = user;
         celularPendienteOTP = `+54 9 ${celular}`;
         generarCodigoOTP();
@@ -992,7 +1043,14 @@
         showAlert("auth-alert", "Enviamos un código de 6 dígitos a tu número.", "success");
 
       } catch (err) {
-        showAlert("auth-alert", traducirErrorAuth(err.code), "error");
+        if (accountCreated) await signOut(auth).catch(() => {});
+        showAlert(
+          "auth-alert",
+          err?.code?.startsWith("auth/")
+            ? traducirErrorAuth(err.code)
+            : "No se pudo completar el registro. Intentá nuevamente.",
+          "error"
+        );
       } finally {
         enProcesoAuth = false;
         btn.disabled = false;
@@ -1055,13 +1113,13 @@
         if (email === ADMIN_EMAIL) {
           const regRef = ref(db, `usuarios_autorizados/${uid}`);
           const snap = await get(regRef);
-          if (!snap.exists() || snap.val().estado !== "verificada") {
+          if (!snap.exists()) {
             await set(regRef, {
               uid,
               email,
               nombre: user.displayName || "Administrador",
-              estado: "verificada",
-              rol: "admin",
+              estado: "pendiente",
+              rol: "usuario",
               fechaRegistro: Date.now()
             });
           }
@@ -1081,6 +1139,7 @@
             email,
             nombre: user.displayName || "",
             estado: "pendiente",
+            rol: "usuario",
             fechaRegistro: Date.now()
           });
         }
@@ -1112,7 +1171,30 @@
     }
 
     window.cerrarSesion = async function () {
-      await signOut(auth);
+      try {
+        await signOut(auth);
+      } catch (_) {
+        showAlert("auth-alert", "No se pudo cerrar la sesión. Intentá nuevamente.", "error");
+        return;
+      }
+      localStorage.removeItem("veripago_cfg");
+      configComercio = {"codigo":"DEMO-LOCAL","titular":"","alias":"","cbu":""};
+      ultimoAnalisis = null;
+      usuarioPendienteActivacion = null;
+      appInicializada = false;
+      if (mpEstadoRef) off(mpEstadoRef);
+      if (mpIngresosRef) off(mpIngresosRef);
+      mpEstadoRef = null;
+      mpIngresosRef = null;
+      mpIngresosConfigurado = false;
+      if (profileObjectUrl) URL.revokeObjectURL(profileObjectUrl);
+      profileObjectUrl = null;
+      document.getElementById("profileMenu").classList.add("hidden");
+      document.getElementById("profilePhotoImage").classList.add("hidden");
+      document.getElementById("profilePhotoFallback").classList.remove("hidden");
+      document.getElementById("profilePhotoFallback").textContent = "U";
+      document.getElementById("profileMenuName").textContent = "Usuario";
+      document.getElementById("profileMenuEmail").textContent = "";
       mostrarSubPantalla("login");
       hideAlert("auth-alert");
       mostrarPantalla("auth");
@@ -1125,6 +1207,107 @@
         return;
       }
       await evaluarAccesoUsuario(user);
+    });
+
+    function validarFirmaPerfil(file) {
+      return file.slice(0, 12).arrayBuffer().then(buffer => {
+        const bytes = new Uint8Array(buffer);
+        if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpeg";
+        const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+        if (bytes.length >= 8 && png.every((value, index) => bytes[index] === value)) return "png";
+        if (bytes.length >= 12 &&
+            String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
+            String.fromCharCode(...bytes.slice(8, 12)) === "WEBP") return "webp";
+        return null;
+      });
+    }
+
+    async function comprimirFotoPerfil(file) {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d", { alpha: false });
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      let blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.82));
+      if (blob && blob.size > 1024 * 1024) {
+        blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.72));
+      }
+      if (!blob || blob.size > 1024 * 1024) throw new Error("Foto demasiado grande");
+      return new File([blob], "profile.jpg", { type: "image/jpeg" });
+    }
+
+    document.getElementById("profilePhotoSelect")?.addEventListener("click", () => {
+      document.getElementById("profilePhotoInput").click();
+    });
+
+    document.getElementById("profilePhotoInput")?.addEventListener("change", async event => {
+      const file = event.target.files?.[0];
+      profilePhotoComprimida = null;
+      if (!file) return;
+      const status = document.getElementById("profilePhotoStatus");
+      try {
+        const tipoReal = await validarFirmaPerfil(file);
+        if (!tipoReal) throw new Error("Formato no permitido");
+        if (file.size > 5 * 1024 * 1024) throw new Error("Archivo demasiado grande");
+        profilePhotoComprimida = await comprimirFotoPerfil(file);
+        if (profilePhotoPreviewUrl) URL.revokeObjectURL(profilePhotoPreviewUrl);
+        profilePhotoPreviewUrl = URL.createObjectURL(profilePhotoComprimida);
+        const preview = document.getElementById("profilePhotoPreview");
+        preview.src = profilePhotoPreviewUrl;
+        preview.classList.remove("hidden");
+        document.getElementById("profilePhotoRegistrationFallback").classList.add("hidden");
+        status.textContent = "Foto lista · comprimida";
+      } catch (_) {
+        event.target.value = "";
+        if (profilePhotoPreviewUrl) URL.revokeObjectURL(profilePhotoPreviewUrl);
+        profilePhotoPreviewUrl = null;
+        document.getElementById("profilePhotoPreview").classList.add("hidden");
+        document.getElementById("profilePhotoRegistrationFallback").classList.remove("hidden");
+        status.textContent = "Usá JPG, PNG o WebP real de hasta 5 MB";
+        showAlert("auth-alert", "La foto no es válida o no se pudo comprimir.", "error");
+      }
+    });
+
+    async function cargarFotoPerfil() {
+      const user = auth.currentUser;
+      const image = document.getElementById("profilePhotoImage");
+      const fallback = document.getElementById("profilePhotoFallback");
+      if (!user || !image || !fallback) return;
+      const initial = (user.displayName || user.email || "U").trim().charAt(0).toUpperCase();
+      fallback.textContent = initial || "U";
+      document.getElementById("profileMenuName").textContent = user.displayName || "Usuario";
+      document.getElementById("profileMenuEmail").textContent = user.email || "";
+      try {
+        const pathSnap = await get(ref(db, `usuarios_autorizados/${user.uid}/foto_perfil_path`));
+        const path = pathSnap.val();
+        if (!path || !String(path).startsWith(`perfiles/${user.uid}/`)) throw new Error("Sin foto");
+        const blob = await getBlob(storageRef(storage, path));
+        if (profileObjectUrl) URL.revokeObjectURL(profileObjectUrl);
+        profileObjectUrl = URL.createObjectURL(blob);
+        image.src = profileObjectUrl;
+        image.classList.remove("hidden");
+        fallback.classList.add("hidden");
+      } catch (_) {
+        image.classList.add("hidden");
+        fallback.classList.remove("hidden");
+      }
+    }
+
+    document.getElementById("profilePhotoButton")?.addEventListener("click", event => {
+      event.stopPropagation();
+      const menu = document.getElementById("profileMenu");
+      menu.classList.toggle("hidden");
+    });
+    document.getElementById("profileLogoutButton")?.addEventListener("click", () => window.cerrarSesion());
+    document.addEventListener("click", event => {
+      const menu = document.getElementById("profileMenu");
+      const button = document.getElementById("profilePhotoButton");
+      if (!menu.contains(event.target) && !button.contains(event.target)) menu.classList.add("hidden");
     });
 
     // GitHub Actions reemplaza esto automáticamente en cada compilación
@@ -1164,6 +1347,65 @@
         if (!Array.isArray(data) || data.length === 0) return;
 
         const release = data[0];
+        const isNative = window.Capacitor?.isNativePlatform?.() === true;
+        const Apk = window.Capacitor?.Plugins?.ApkUpdater;
+        const Ota = window.Capacitor?.Plugins?.OtaUpdater;
+        if (isNative && Apk) {
+          const info = await Apk.getVersionInfo();
+          const manifestAsset = (release.assets || []).find(asset =>
+            typeof asset.name === 'string' &&
+            /^VeriPagoAR-Update-.+\.json$/i.test(asset.name) &&
+            asset.browser_download_url
+          );
+          if (!manifestAsset) return;
+          const manifestUrl = new URL(manifestAsset.browser_download_url);
+          if (manifestUrl.protocol !== 'https:' ||
+              (manifestUrl.hostname !== 'github.com' && manifestUrl.hostname !== 'objects.githubusercontent.com')) return;
+          const manifestRes = await fetch(manifestUrl.href);
+          if (!manifestRes.ok) return;
+          const manifest = await manifestRes.json();
+
+          const mostrarActualizando = () => {
+            const p = banner?.querySelector('p');
+            if (p) p.textContent = 'Actualizando a la nueva versión, espere...';
+            const boton = document.getElementById('btnDescargarUpdate');
+            if (boton) boton.classList.add('hidden');
+            if (estadoVersion) estadoVersion.classList.add('hidden');
+            if (banner) banner.classList.remove('hidden');
+          };
+
+          if (Number(manifest.versionCode) > Number(info.versionCode)) {
+            const apkUrl = new URL(manifest.apkUrl);
+            if (apkUrl.protocol !== 'https:' ||
+                (apkUrl.hostname !== 'github.com' && apkUrl.hostname !== 'objects.githubusercontent.com')) return;
+            mostrarActualizando();
+            try {
+              await Apk.downloadAndInstall({ url: apkUrl.href, sha256: manifest.apkSha256 });
+            } catch (err) {
+              if (err?.message !== 'unknown_sources_required') console.warn('No se pudo instalar APK:', err);
+            }
+            return;
+          }
+
+          if (Ota && manifest.webZipUrl && esVersionMayor(manifest.webVersion, APP_VERSION_LOCAL)) {
+            const webUrl = new URL(manifest.webZipUrl);
+            if (webUrl.protocol !== 'https:' ||
+                (webUrl.hostname !== 'github.com' && webUrl.hostname !== 'objects.githubusercontent.com')) return;
+            mostrarActualizando();
+            await Ota.apply({
+              url: webUrl.href,
+              sha256: manifest.webZipSha256,
+              version: manifest.webVersion
+            });
+            return;
+          }
+          if (estadoVersion) {
+            estadoVersion.classList.remove('hidden');
+            estadoVersion.textContent = 'La versión más reciente está instalada';
+          }
+          return;
+        }
+
         const apkAsset = (release.assets || []).find(asset =>
           typeof asset.name === 'string' &&
           asset.name.toLowerCase().endsWith('.apk') &&
@@ -1258,19 +1500,27 @@
         return;
       }
 
-      await set(ref(db, `usuarios_autorizados/${usuarioPendienteActivacion.uid}`), {
-        uid: usuarioPendienteActivacion.uid,
-        email: (usuarioPendienteActivacion.email || '').toLowerCase(),
-        nombre: usuarioPendienteActivacion.displayName || '',
-        estado: 'verificada',
-        rol: 'usuario',
-        fechaActivacion: Date.now()
-      });
+      try {
+        const idToken = await usuarioPendienteActivacion.getIdToken();
+        const formData = new FormData();
+        formData.append('proof', file);
+        const respuesta = await fetch('https://veripagoar-mp-backend.onrender.com/auth/activation-request', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${idToken}` },
+          body: formData
+        });
+        const data = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok) throw new Error(data.error || 'No se pudo enviar la solicitud');
+      } catch (err) {
+        resetActivation();
+        showAlert('auth-alert', err?.message || 'No se pudo enviar la solicitud.', 'error');
+        return;
+      }
 
       document.getElementById('activationAnalyzing').classList.add('hidden');
       document.getElementById('activationApproved').classList.remove('hidden');
       await new Promise(resolve => setTimeout(resolve, 900));
-      mostrarPantalla('app');
+      mostrarPantalla('activation');
     });
 
     function formatearHoraMP(valor) {
@@ -1428,6 +1678,7 @@
       document.getElementById('cfgCbu').value = configComercio.cbu || '';
       document.getElementById('headerSub').textContent = `Comercio: ${configComercio.codigo || 'DEMO-LOCAL'}`;
       iniciarMercadoPagoEnVivo(auth.currentUser?.uid);
+      cargarFotoPerfil();
       chequearActualizacion();
     }
 
@@ -1446,6 +1697,13 @@
     window.addEventListener('resume', () => {
       chequearActualizacion();
       iniciarMercadoPagoEnVivo(auth.currentUser?.uid);
+    });
+
+    window.Capacitor?.Plugins?.App?.addListener?.('appStateChange', ({ isActive }) => {
+      if (isActive) {
+        chequearActualizacion();
+        iniciarMercadoPagoEnVivo(auth.currentUser?.uid);
+      }
     });
 
     setInterval(chequearActualizacion, 300000);
@@ -2021,7 +2279,7 @@
 
     // --- Handlers de validación de archivo antes de analizar ---
     const MAX_FILE_SIZE_MB = 5;
-    const ACCEPTED_FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
+    const ACCEPTED_FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg'];
 
     function mostrarErrorComprobante(mensaje) {
       const errorEl = document.getElementById('comprobantePagoError');
@@ -2033,14 +2291,24 @@
       document.getElementById('comprobantePagoError').classList.add('hidden');
     }
 
-    window.handleComprobantePago = function (event) {
+    async function validarFirmaReal(file) {
+      const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+      if (bytes.length >= 5 && String.fromCharCode(...bytes.slice(0, 5)) === '%PDF-') return 'pdf';
+      if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'jpeg';
+      const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+      if (bytes.length >= 8 && png.every((value, index) => bytes[index] === value)) return 'png';
+      return null;
+    }
+
+    window.handleComprobantePago = async function (event) {
       ocultarErrorComprobante();
       const file = event.target.files[0];
       if (!file) return;
 
-      if (!ACCEPTED_FILE_TYPES.includes(file.type)) {
+      const tipoReal = await validarFirmaReal(file);
+      if (!tipoReal || !ACCEPTED_FILE_TYPES.includes(tipoReal === 'jpeg' ? 'image/jpeg' : tipoReal === 'png' ? 'image/png' : 'application/pdf')) {
         cerrarPanelCarga();
-        mostrarErrorComprobante('Tipo de archivo no permitido. Solo se aceptan PDF, PNG, JPG o WEBP.');
+        mostrarErrorComprobante('Tipo de archivo no permitido. Solo se aceptan PDF, PNG o JPG.');
         event.target.value = '';
         return;
       }
@@ -2054,7 +2322,10 @@
       }
 
       cerrarPanelCarga();
-      window.procesarArchivo(event);
+      const mime = tipoReal === 'pdf' ? 'application/pdf' : tipoReal === 'png' ? 'image/png' : 'image/jpeg';
+      const extension = tipoReal === 'jpeg' ? 'jpg' : tipoReal;
+      const archivoSeguro = new File([file], `comprobante-${Date.now()}.${extension}`, { type: mime });
+      window.procesarArchivo({ target: { files: [archivoSeguro] } });
     };
   </script>
 </body>
