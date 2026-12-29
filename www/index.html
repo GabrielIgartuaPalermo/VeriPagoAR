@@ -1128,7 +1128,7 @@
     });
 
     // GitHub Actions reemplaza esto automáticamente en cada compilación
-    const APP_VERSION_LOCAL = "Beta 30.3";
+    const APP_VERSION_LOCAL = "Beta 30.4";
 
     function normalizarVersion(str) {
       const coincidencias = String(str || '').match(/\d+(?:\.\d+)*/g);
@@ -1174,7 +1174,15 @@
         const rawTag = release.tag_name || release.name || '';
         if (esVersionMayor(rawTag, APP_VERSION_LOCAL)) {
           document.getElementById('updateVersionName').textContent = rawTag;
-          document.getElementById('btnDescargarUpdate').href = apkAsset.browser_download_url;
+          const urlActualizacion = new URL(apkAsset.browser_download_url);
+          if (urlActualizacion.protocol === 'https:' &&
+              (urlActualizacion.hostname === 'github.com' ||
+               urlActualizacion.hostname === 'objects.githubusercontent.com')) {
+            document.getElementById('btnDescargarUpdate').href = urlActualizacion.href;
+          } else {
+            if (banner) banner.classList.add('hidden');
+            return;
+          }
           if (estadoVersion) estadoVersion.classList.add('hidden');
           if (banner) banner.classList.remove('hidden');
         } else {
@@ -1293,24 +1301,35 @@
         return (b[1].timestamp || 0) - (a[1].timestamp || 0);
       }).slice(0, 20);
 
-      historial.innerHTML = "";
+      historial.replaceChildren();
       if (!items.length) {
-        historial.innerHTML = '<p id="mpIngresosVacio" class="py-3 text-xs text-[#71717A]">Sin pagos registrados todavía.</p>';
+        const vacio = document.createElement("p");
+        vacio.id = "mpIngresosVacio";
+        vacio.className = "py-3 text-xs text-[#71717A]";
+        vacio.textContent = "Sin pagos registrados todavía.";
+        historial.appendChild(vacio);
         return;
       }
 
       items.forEach(([paymentId, pago]) => {
         const fila = document.createElement("div");
         fila.className = "min-h-[48px] flex items-center gap-2.5";
+        const punto = document.createElement("span");
+        punto.className = "w-2 h-2 rounded-full shrink-0 bg-emerald-400";
         const monto = Number(pago.monto || 0).toLocaleString("es-AR", {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2
         });
-        fila.innerHTML =
-          '<span class="w-2 h-2 rounded-full shrink-0 bg-emerald-400"></span>' +
-          `<span class="font-mono text-xs font-bold tabular-nums text-[#F8FAFC]">+$${monto} ${pago.moneda || "ARS"}</span>` +
-          `<span class="min-w-0 flex-1 truncate text-xs text-[#A1A1AA]">${pago.pagador || "Cliente Mercado Pago"}</span>` +
-          `<span class="shrink-0 font-mono text-[9px] text-[#71717A]">${formatearHoraMP(pago.fecha)}</span>`;
+        const montoEl = document.createElement("span");
+        montoEl.className = "font-mono text-xs font-bold tabular-nums text-[#F8FAFC]";
+        montoEl.textContent = `+$${monto} ${pago.moneda || "ARS"}`;
+        const pagadorEl = document.createElement("span");
+        pagadorEl.className = "min-w-0 flex-1 truncate text-xs text-[#A1A1AA]";
+        pagadorEl.textContent = pago.pagador || "Cliente Mercado Pago";
+        const horaEl = document.createElement("span");
+        horaEl.className = "shrink-0 font-mono text-[9px] text-[#71717A]";
+        horaEl.textContent = formatearHoraMP(pago.fecha);
+        fila.append(punto, montoEl, pagadorEl, horaEl);
         fila.dataset.paymentId = paymentId;
         historial.appendChild(fila);
       });
@@ -1387,7 +1406,18 @@
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
         chequearActualizacion();
+        iniciarMercadoPagoEnVivo(auth.currentUser?.uid);
       }
+    });
+
+    window.addEventListener('focus', () => {
+      chequearActualizacion();
+      iniciarMercadoPagoEnVivo(auth.currentUser?.uid);
+    });
+
+    window.addEventListener('resume', () => {
+      chequearActualizacion();
+      iniciarMercadoPagoEnVivo(auth.currentUser?.uid);
     });
 
     setInterval(chequearActualizacion, 300000);
@@ -1878,11 +1908,18 @@
           : { clase: 'bg-emerald-400', texto: 'Válido' };
       const fila = document.createElement('div');
       fila.className = 'min-h-[48px] px-1 flex items-center gap-2.5';
-      fila.innerHTML =
-        `<span class="w-2 h-2 rounded-full shrink-0 ${estado.clase}"></span>` +
-        `<span class="font-mono text-xs font-bold tabular-nums text-[#F8FAFC]">${res.monto ? '$ ' + res.monto : '—'}</span>` +
-        `<span class="min-w-0 flex-1 truncate text-xs text-[#A1A1AA]">${res.appDetectada || 'Plataforma desconocida'}</span>` +
-        `<span class="shrink-0 font-mono text-[9px] text-[#71717A]">ahora · ${estado.texto}</span>`;
+      const punto = document.createElement('span');
+      punto.className = `w-2 h-2 rounded-full shrink-0 ${estado.clase}`;
+      const monto = document.createElement('span');
+      monto.className = 'font-mono text-xs font-bold tabular-nums text-[#F8FAFC]';
+      monto.textContent = res.monto ? '$ ' + res.monto : '—';
+      const plataforma = document.createElement('span');
+      plataforma.className = 'min-w-0 flex-1 truncate text-xs text-[#A1A1AA]';
+      plataforma.textContent = res.appDetectada || 'Plataforma desconocida';
+      const tiempo = document.createElement('span');
+      tiempo.className = 'shrink-0 font-mono text-[9px] text-[#71717A]';
+      tiempo.textContent = `ahora · ${estado.texto}`;
+      fila.append(punto, monto, plataforma, tiempo);
       contenedor.prepend(fila);
       while (contenedor.children.length > 5) contenedor.lastElementChild.remove();
     }

@@ -10,7 +10,7 @@
     },
     "usuarios_por_correo": {
       "$emailKey": {
-        ".read": "true",
+        ".read": "auth != null && auth.token.email == 'igartuapalermo@gmail.com'",
         ".write": "auth != null && !data.exists()"
       }
     },
@@ -19,6 +19,25 @@
         ".read": "auth != null && (auth.token.email == 'igartuapalermo@gmail.com' || root.child('usuarios_autorizados').child(auth.uid).child('estado').val() === 'verificada' || root.child('usuarios_autorizados').child(auth.uid).child('estado').val() === 'autorizada')",
         ".write": "auth != null && (auth.token.email == 'igartuapalermo@gmail.com' || root.child('usuarios_autorizados').child(auth.uid).child('estado').val() === 'verificada' || root.child('usuarios_autorizados').child(auth.uid).child('estado').val() === 'autorizada')"
       }
+    },
+    "comercios": {
+      "$comercioId": {
+        ".read": "auth != null && (auth.uid === $comercioId || auth.token.email == 'igartuapalermo@gmail.com')",
+        "mp_estado": {
+          ".write": false
+        },
+        "ingresos_mp": {
+          ".write": false
+        }
+      }
+    },
+    "mp_tokens": {
+      ".read": false,
+      ".write": false
+    },
+    "mp_users": {
+      ".read": false,
+      ".write": false
     }
   }
 }

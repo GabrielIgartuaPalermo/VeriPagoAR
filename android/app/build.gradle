@@ -26,8 +26,8 @@ android {
         applicationId "com.palermo.veripago"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode System.getenv("APP_VERSION_CODE") ? System.getenv("APP_VERSION_CODE").toInteger() : (System.getenv("GITHUB_RUN_NUMBER") ? System.getenv("GITHUB_RUN_NUMBER").toInteger() + 10 : 2)
-        versionName System.getenv("APP_VERSION_NAME") ?: "1.0.${System.getenv('GITHUB_RUN_NUMBER') ?: '2'}"
+        versionCode System.getenv("APP_VERSION_CODE") ? System.getenv("APP_VERSION_CODE").toInteger() : 104
+        versionName System.getenv("APP_VERSION_NAME") ?: "Beta 30.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'

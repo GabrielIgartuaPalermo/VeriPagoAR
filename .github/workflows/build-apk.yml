@@ -36,7 +36,15 @@ jobs:
           LAST_TAG=$(git tag -l "beta-*" --sort=-v:refname | head -n 1)
 
           if [ -z "$LAST_TAG" ]; then
-            NEXT_VER="1.1"
+            LOCAL_VER=$(sed -nE 's/.*const APP_VERSION_LOCAL = "([^"]+)".*/\1/p' www/index.html | sed -E 's/[^0-9.]//g')
+            if [[ "$LOCAL_VER" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+              IFS='.' read -r -a SEGMENTOS <<< "$LOCAL_VER"
+              ULTIMO_INDICE=$((${#SEGMENTOS[@]} - 1))
+              SEGMENTOS[$ULTIMO_INDICE]=$((10#${SEGMENTOS[$ULTIMO_INDICE]} + 1))
+              NEXT_VER=$(IFS=. ; echo "${SEGMENTOS[*]}")
+            else
+              NEXT_VER="30.4"
+            fi
           else
             VER="${LAST_TAG#beta-}"
             if [[ "$VER" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
