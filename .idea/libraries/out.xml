@@ -1,0 +1,14 @@
+<component name="libraryTable">
+  <library name="out">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/android/app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/a9c9dbfa992887100b7eb5f785ad7e3d0a452c1fb66294bf563103d170e19adf_0.jar!/" />
+      <root url="jar://$PROJECT_DIR$/android/app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/a9c9dbfa992887100b7eb5f785ad7e3d0a452c1fb66294bf563103d170e19adf_5.jar!/" />
+      <root url="jar://$PROJECT_DIR$/android/app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/a9c9dbfa992887100b7eb5f785ad7e3d0a452c1fb66294bf563103d170e19adf_2.jar!/" />
+      <root url="jar://$PROJECT_DIR$/android/app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/a9c9dbfa992887100b7eb5f785ad7e3d0a452c1fb66294bf563103d170e19adf_3.jar!/" />
+      <root url="jar://$PROJECT_DIR$/android/app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/a9c9dbfa992887100b7eb5f785ad7e3d0a452c1fb66294bf563103d170e19adf_4.jar!/" />
+      <root url="jar://$PROJECT_DIR$/android/app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/a9c9dbfa992887100b7eb5f785ad7e3d0a452c1fb66294bf563103d170e19adf_1.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>
