@@ -353,7 +353,7 @@
                 </div>
                 <label class="flex items-start gap-2.5 text-xs text-[#A1A1AA]">
                   <input type="checkbox" id="reg-terms" required class="mt-0.5 accent-violet-500" />
-                  <span>Acepto los <a href="terminos.html" target="_blank" rel="noopener" class="text-violet-300 underline">términos</a> y la <a href="privacidad.html" target="_blank" rel="noopener" class="text-violet-300 underline">política de privacidad</a>.</span>
+                  <span>Acepto los <a href="terminos.html" rel="noopener" class="text-violet-300 underline">términos</a> y la <a href="privacidad.html" rel="noopener" class="text-violet-300 underline">política de privacidad</a>.</span>
                 </label>
                 <button type="submit" id="btn-reg-submit" class="w-full min-h-[48px] bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold rounded-xl text-sm">
                   Crear cuenta
@@ -1664,6 +1664,8 @@
               const Browser = window.Capacitor?.Plugins?.Browser;
               if (Browser?.open) {
                 await Browser.open({ url: oauthUrl.href });
+              } else if (window.Capacitor?.isNativePlatform?.() === true) {
+                alert("No se pudo abrir Mercado Pago porque el navegador nativo no está disponible.");
               } else {
                 window.open(oauthUrl.href, "_blank", "noopener,noreferrer");
               }
