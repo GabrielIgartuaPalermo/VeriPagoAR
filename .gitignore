@@ -1,6 +1,10 @@
 node_modules/
 android/build/
 android/app/build/
+.idea/
+.vscode/
+android/.idea/
+android/gradle/gradle-daemon-jvm.properties
 
 .firebase/
 
