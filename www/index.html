@@ -339,7 +339,7 @@
                   <input type="tel" id="reg-celular" required inputmode="tel" autocomplete="tel" placeholder="Número de celular" class="min-w-0 flex-1 border-0 rounded-none px-3 text-sm outline-none" />
                 </div>
                 <input type="date" id="reg-fecha-nacimiento" required max="2008-12-31" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
-                <input type="email" id="reg-email" required autocomplete="email" placeholder="Correo electrónico" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
+                <input type="email" id="reg-email" required autocomplete="email" pattern="[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+" placeholder="Correo electrónico" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
                 <input type="password" id="reg-password" required minlength="6" autocomplete="new-password" placeholder="Contraseña" class="w-full min-h-[48px] rounded-xl px-3.5 text-sm outline-none" />
                 <div class="rounded-xl border border-[#26263A] bg-[#151524] p-3 space-y-2">
                   <div class="flex items-center gap-3">
@@ -417,14 +417,17 @@
         <h1 class="text-2xl font-extrabold text-[#F8FAFC]">Activá tu acceso</h1>
         <p class="text-sm text-[#A1A1AA]">Aboná la suscripción y subí el comprobante para habilitar la app al instante.</p>
       </div>
-      <a href="https://mpago.la/2r5mreG" target="_blank" rel="noopener noreferrer" class="min-h-[52px] w-full rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold flex items-center justify-center shadow-[0_8px_24px_rgba(99,102,241,0.18)]">
+      <button type="button" id="btnMercadoPagoActivacion" class="min-h-[52px] w-full rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold flex items-center justify-center shadow-[0_8px_24px_rgba(99,102,241,0.18)]">
         Pagar con Mercado Pago
-      </a>
+      </button>
       <div class="flex items-center gap-3 text-xs text-[#A1A1AA]">
         <div class="h-px flex-1 bg-[#26263A]"></div><span>o transferí por alias</span><div class="h-px flex-1 bg-[#26263A]"></div>
       </div>
       <div class="bg-[#11111C] border border-[#26263A] rounded-2xl p-4 flex items-center justify-between gap-3">
-        <span class="font-mono font-bold text-violet-300 break-all">veripagoar.mp</span>
+        <div>
+          <span class="font-mono font-bold text-violet-300 break-all">veripagoar.mp</span>
+          <p class="mt-1 text-sm font-bold text-[#F8FAFC]">Monto a transferir: $30.000</p>
+        </div>
         <button type="button" id="btnCopiarAlias" class="min-h-[44px] px-4 rounded-xl border border-violet-400/30 bg-violet-500/10 text-violet-300 font-bold text-sm">Copiar</button>
       </div>
       <label class="block border-2 border-dashed border-[#26263A] rounded-2xl bg-[#11111C] p-6 text-center cursor-pointer">
@@ -507,7 +510,7 @@
         </div>
 
         <div class="space-y-2">
-          <button type="button" onclick="abrirPanelCarga()" class="w-full min-h-[56px] bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold text-base px-4 rounded-xl flex items-center justify-center gap-2.5 shadow-[0_10px_28px_rgba(139,92,246,0.22)]">
+          <button type="button" onclick="document.getElementById('comprobantePago').click()" class="w-full min-h-[56px] bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold text-base px-4 rounded-xl flex items-center justify-center gap-2.5 shadow-[0_10px_28px_rgba(139,92,246,0.22)]">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4" />
             </svg>
@@ -673,7 +676,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z" />
           </svg>
           <span>Elegir PDF u otro archivo</span>
-          <input type="file" id="comprobantePago" accept="application/pdf,image/png,image/jpeg" class="hidden" onchange="handleComprobantePago(event)" />
+          <input type="file" id="comprobantePago" accept="image/png,image/jpeg,image/webp,application/pdf" class="hidden" onchange="handleComprobantePago(event)" />
         </label>
       </div>
     </div>
@@ -723,7 +726,7 @@
   <!-- FIREBASE + LÓGICA DE AUTENTICACIÓN Y FORENSE UNIVERSAL BCRA -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, get, onValue, query, limitToLast, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, set, get, remove, onValue, query, limitToLast, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
     import {
       getAuth,
       createUserWithEmailAndPassword,
@@ -796,7 +799,6 @@
     let enProcesoAuth = false;
     let usuarioPendienteActivacion = null;
     let indiceCarrusel = 0;
-    let codigoOTP = "";
     let celularPendienteOTP = "";
     let mpEstadoRef = null;
     let mpIngresosRef = null;
@@ -967,26 +969,32 @@
       }
     }
 
-    function generarCodigoOTP() {
-      if (window.crypto?.getRandomValues) {
-        const valores = new Uint32Array(1);
-        window.crypto.getRandomValues(valores);
-        codigoOTP = String(valores[0] % 900000 + 100000);
-      } else {
-        codigoOTP = String(Math.floor(100000 + Math.random() * 900000));
-      }
+    async function solicitarCodigoSMS(phone) {
+      const idToken = await auth.currentUser.getIdToken();
+      const respuesta = await fetch("https://veripagoar-mp-backend.onrender.com/auth/activation-request", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ action: "request-code", phone })
+      });
+      const data = await respuesta.json().catch(() => ({}));
+      if (!respuesta.ok) throw new Error(data.error || "No se pudo enviar el código por SMS.");
     }
 
-    window.reenviarCodigoOTP = () => {
-      generarCodigoOTP();
-      showAlert("auth-alert", "Enviamos un nuevo código de 6 dígitos.", "success");
-      document.querySelectorAll(".otp-digit").forEach(input => {
-        input.value = "";
-      });
-      document.querySelector(".otp-digit")?.focus();
+    window.reenviarCodigoOTP = async () => {
+      try {
+        await solicitarCodigoSMS(celularPendienteOTP);
+        showAlert("auth-alert", "Enviamos un nuevo código por SMS.", "success");
+        document.querySelectorAll(".otp-digit").forEach(input => { input.value = ""; });
+        document.querySelector(".otp-digit")?.focus();
+      } catch (error) {
+        showAlert("auth-alert", error?.message || "No se pudo reenviar el código por SMS.", "error");
+      }
     };
 
-    window.verificarCodigoOTP = () => {
+    window.verificarCodigoOTP = async () => {
       const ingresado = Array.from(document.querySelectorAll(".otp-digit"))
         .map(input => input.value)
         .join("");
@@ -994,12 +1002,23 @@
         showAlert("auth-alert", "Ingresá los 6 dígitos del código.", "error");
         return;
       }
-      if (ingresado !== codigoOTP) {
-        showAlert("auth-alert", "El código ingresado no es válido.", "error");
-        return;
+      try {
+        const idToken = await auth.currentUser.getIdToken();
+        const respuesta = await fetch("https://veripagoar-mp-backend.onrender.com/auth/activation-request", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${idToken}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ action: "verify-code", code: ingresado })
+        });
+        const data = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok) throw new Error(data.error || "El código ingresado no es válido.");
+        usuarioPendienteActivacion = auth.currentUser;
+        mostrarPantalla("activation");
+      } catch (error) {
+        showAlert("auth-alert", error?.message || "No se pudo verificar el código.", "error");
       }
-      usuarioPendienteActivacion = auth.currentUser;
-      mostrarPantalla("activation");
     };
 
     document.querySelectorAll(".otp-digit").forEach((input, index, inputs) => {
@@ -1036,7 +1055,7 @@
         showAlert("auth-alert", "Por favor, ingresá nombre y apellido.", "error");
         return;
       }
-      if (celular.length < 8) {
+      if (!/^\d{10,12}$/.test(celular)) {
         showAlert("auth-alert", "Ingresá un número de celular válido.", "error");
         return;
       }
@@ -1053,6 +1072,10 @@
         showAlert("auth-alert", "Por favor, ingresá un correo electrónico.", "error");
         return;
       }
+      if (!/^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i.test(email)) {
+        showAlert("auth-alert", "Ingresá un correo electrónico válido (ejemplo: nombre@dominio.com).", "error");
+        return;
+      }
       if (password.length < 6) {
         showAlert("auth-alert", "La contraseña debe tener al menos 6 caracteres.", "error");
         return;
@@ -1067,9 +1090,19 @@
       enProcesoAuth = true;
 
       let accountCreated = false;
+      let createdUser = null;
       try {
+        const validacionRespuesta = await fetch("https://veripagoar-mp-backend.onrender.com/auth/register/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, phone: `+54 9 ${celular}` })
+        });
+        const validacion = await validacionRespuesta.json().catch(() => ({}));
+        if (!validacionRespuesta.ok) throw new Error(validacion.error || "No se pudo validar el registro.");
+
         const cred = await createUserWithEmailAndPassword(auth, email, password);
         const user = cred.user;
+        createdUser = user;
         accountCreated = true;
 
         const nombreCompleto = `${nombre} ${apellido}`.trim();
@@ -1113,15 +1146,22 @@
 
         usuarioPendienteActivacion = user;
         celularPendienteOTP = `+54 9 ${celular}`;
-        generarCodigoOTP();
+        await solicitarCodigoSMS(celularPendienteOTP);
         mostrarSubPantalla("otp");
-        showAlert("auth-alert", "Enviamos un código de 6 dígitos a tu número.", "success");
+        showAlert("auth-alert", "Enviamos un código de 6 dígitos por SMS a tu celular.", "success");
 
       } catch (err) {
-        if (accountCreated) await signOut(auth).catch(() => {});
+        if (accountCreated) {
+          await createdUser?.delete().catch(() => {});
+          await remove(ref(db, `usuarios_por_correo/${email.replace(/\./g, "_")}`)).catch(() => {});
+          await remove(ref(db, `usuarios_autorizados/${createdUser?.uid || ""}`)).catch(() => {});
+          await signOut(auth).catch(() => {});
+        }
         showAlert(
           "auth-alert",
-          err?.code?.startsWith("auth/")
+          err?.message && !err?.code?.startsWith("auth/")
+            ? err.message
+            : err?.code?.startsWith("auth/")
             ? traducirErrorAuth(err.code)
             : "No se pudo completar el registro. Intentá nuevamente.",
           "error"
@@ -1538,6 +1578,32 @@
       }
       event.currentTarget.textContent = '¡Copiado!';
       event.currentTarget.className = 'min-h-[44px] px-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 font-bold text-sm';
+    });
+
+    document.getElementById('btnMercadoPagoActivacion')?.addEventListener('click', async (event) => {
+      const boton = event.currentTarget;
+      boton.disabled = true;
+      boton.textContent = "Creando pago...";
+      try {
+        const respuesta = await fetch("https://veripagoar-mp-backend.onrender.com/mp/payment-link", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ amount: 30000 })
+        });
+        const data = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok || !data.url) throw new Error(data.error || "No se pudo abrir Mercado Pago.");
+        const Browser = window.Capacitor?.Plugins?.Browser;
+        if (Browser?.open) {
+          await Browser.open({ url: data.url });
+        } else {
+          window.open(data.url, "_blank", "noopener,noreferrer");
+        }
+      } catch (error) {
+        showAlert("auth-alert", error?.message || "No se pudo abrir Mercado Pago.", "error");
+      } finally {
+        boton.disabled = false;
+        boton.textContent = "Pagar con Mercado Pago";
+      }
     });
 
     window.resetActivation = () => {
