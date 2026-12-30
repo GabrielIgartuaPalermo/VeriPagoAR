@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>VeriPagoAR - Verificador de Comprobantes</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VeriPagoAR" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -393,6 +398,16 @@
       <span class="w-2 h-2 rounded-full bg-violet-400"></span>
       <span class="w-2 h-2 rounded-full bg-zinc-600"></span>
       <span class="w-2 h-2 rounded-full bg-zinc-600"></span>
+    </div>
+  </div>
+
+  <div id="geoBlockScreen" class="hidden fixed inset-0 z-[80] bg-[#09090B] p-5 items-center justify-center">
+    <div class="w-full max-w-sm rounded-2xl border border-rose-500/30 bg-[#11111C] p-6 text-center space-y-4">
+      <h2 class="text-xl font-extrabold text-[#F8FAFC]">Servicio disponible solo en Argentina</h2>
+      <p id="geoBlockText" class="text-sm text-[#A1A1AA]">Verificá que estés ubicado en Argentina y habilitá la ubicación para continuar.</p>
+      <button type="button" id="geoRetryButton" class="w-full min-h-[48px] rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold">
+        Verificar ubicación nuevamente
+      </button>
     </div>
   </div>
 
@@ -789,6 +804,55 @@
     let profilePhotoComprimida = null;
     let profilePhotoPreviewUrl = null;
     let profileObjectUrl = null;
+
+    function mostrarBloqueoRegion(mensaje) {
+      const screen = document.getElementById("geoBlockScreen");
+      const text = document.getElementById("geoBlockText");
+      if (text) text.textContent = mensaje;
+      if (screen) {
+        screen.classList.remove("hidden");
+        screen.classList.add("flex");
+      }
+    }
+
+    function ocultarBloqueoRegion() {
+      const screen = document.getElementById("geoBlockScreen");
+      if (screen) {
+        screen.classList.add("hidden");
+        screen.classList.remove("flex");
+      }
+    }
+
+    function coordenadaArgentina(lat, lon) {
+      return lat >= -55.05 && lat <= -21.78 && lon >= -73.58 && lon <= -53.63;
+    }
+
+    function verificarRegionVisual() {
+      if (window.Capacitor?.isNativePlatform?.() === true) {
+        ocultarBloqueoRegion();
+        return;
+      }
+      if (!navigator.geolocation) {
+        mostrarBloqueoRegion("Este navegador no permite verificar la ubicación. Usá Safari/Chrome con ubicación habilitada.");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        position => {
+          const { latitude, longitude } = position.coords;
+          if (coordenadaArgentina(latitude, longitude)) ocultarBloqueoRegion();
+          else mostrarBloqueoRegion("La ubicación detectada está fuera de Argentina.");
+        },
+        () => mostrarBloqueoRegion("Habilitá la ubicación para usar VeriPagoAR desde Argentina."),
+        { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
+      );
+    }
+
+    document.getElementById("geoRetryButton")?.addEventListener("click", verificarRegionVisual);
+    verificarRegionVisual();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
 
     window.moverCarrusel = (delta) => {
       const carousel = document.getElementById("welcome-carousel");

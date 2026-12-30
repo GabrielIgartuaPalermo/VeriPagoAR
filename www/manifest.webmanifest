@@ -1,0 +1,20 @@
+{
+  "name": "VeriPagoAR",
+  "short_name": "VeriPagoAR",
+  "description": "Verificador de comprobantes para comercios argentinos",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
+  "lang": "es-AR",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
