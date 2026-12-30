@@ -65,6 +65,10 @@ public class ApkUpdaterPlugin extends Plugin {
             call.reject("URL requerida.");
             return;
         }
+        if (!UpdateIntegrity.isSha256(expectedSha)) {
+            call.reject("SHA-256 ausente o inválido.");
+            return;
+        }
         if (!canRequestPackageInstalls()) {
             try {
                 openUnknownSourcesSettingsInternal();
@@ -123,7 +127,7 @@ public class ApkUpdaterPlugin extends Plugin {
         if (!dir.exists() && !dir.mkdirs()) throw new Exception("No se pudo crear caché");
         File apk = new File(dir, "VeriPagoAR-update.apk");
         if (apk.exists() && !apk.delete()) throw new Exception("No se pudo reemplazar APK");
-        MessageDigest digest = expectedSha == null || expectedSha.isEmpty() ? null : MessageDigest.getInstance("SHA-256");
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
         long total = 0;
         try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(apk)) {
             byte[] buffer = new byte[8192];
@@ -137,25 +141,18 @@ public class ApkUpdaterPlugin extends Plugin {
         } finally {
             conn.disconnect();
         }
-        if (digest != null) {
-            String actual = bytesHex(digest.digest());
-            if (!actual.equals(expectedSha.toLowerCase(Locale.ROOT))) throw new Exception("SHA-256 inválido");
-        }
+        String actual = UpdateIntegrity.toHex(digest.digest());
+        if (!actual.equals(expectedSha.toLowerCase(Locale.ROOT))) throw new Exception("SHA-256 inválido");
         return apk;
     }
 
     private void validarHostConfiable(URL url) throws Exception {
         if (!"https".equalsIgnoreCase(url.getProtocol())) throw new Exception("Solo HTTPS");
         String host = url.getHost().toLowerCase(Locale.ROOT);
-        if (!host.equals("github.com") && !host.equals("objects.githubusercontent.com")) {
+        if (!host.equals("github.com") && !host.equals("objects.githubusercontent.com") &&
+            !host.equals("release-assets.githubusercontent.com")) {
             throw new Exception("Dominio no confiable");
         }
-    }
-
-    private String bytesHex(byte[] bytes) {
-        StringBuilder out = new StringBuilder();
-        for (byte value : bytes) out.append(String.format(Locale.ROOT, "%02x", value & 0xff));
-        return out.toString();
     }
 
     private void launchInstaller(File apk, PluginCall call) {

@@ -98,7 +98,7 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk "android/app/build/outputs/apk/release/${{ steps.version.outputs.apk_name }}"
 
-      - name: Crear paquete web OTA y manifiesto firmado
+      - name: Crear paquete web OTA y manifiesto con hashes de integridad
         run: |
           WEB_ZIP="VeriPagoAR-Web-${{ steps.version.outputs.beta_num }}.zip"
           MANIFEST="VeriPagoAR-Update-${{ steps.version.outputs.beta_num }}.json"

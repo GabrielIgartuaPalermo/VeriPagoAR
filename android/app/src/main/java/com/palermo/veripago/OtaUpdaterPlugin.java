@@ -25,7 +25,8 @@ public class OtaUpdaterPlugin extends Plugin {
         String url = call.getString("url");
         String sha = call.getString("sha256");
         String version = call.getString("version");
-        if (url == null || version == null || !version.matches("[A-Za-z0-9._-]+")) {
+        if (url == null || !UpdateIntegrity.isSha256(sha) ||
+            version == null || !version.matches("[A-Za-z0-9._-]+")) {
             call.reject("Datos OTA inválidos.");
             return;
         }
@@ -68,7 +69,7 @@ public class OtaUpdaterPlugin extends Plugin {
         if (!dir.exists() && !dir.mkdirs()) throw new Exception("No se pudo crear caché");
         File zip = new File(dir, "bundle-" + version + ".zip");
         if (zip.exists() && !zip.delete()) throw new Exception("No se pudo reemplazar ZIP");
-        MessageDigest digest = expectedSha == null || expectedSha.isEmpty() ? null : MessageDigest.getInstance("SHA-256");
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
         long total = 0;
         try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(zip)) {
             byte[] buffer = new byte[8192];
@@ -82,7 +83,7 @@ public class OtaUpdaterPlugin extends Plugin {
         } finally {
             conn.disconnect();
         }
-        if (digest != null && !bytesHex(digest.digest()).equals(expectedSha.toLowerCase(Locale.ROOT))) {
+        if (!UpdateIntegrity.toHex(digest.digest()).equals(expectedSha.toLowerCase(Locale.ROOT))) {
             throw new Exception("SHA-256 inválido");
         }
         return zip;
@@ -128,13 +129,10 @@ public class OtaUpdaterPlugin extends Plugin {
     private void validarHost(URL url) throws Exception {
         if (!"https".equalsIgnoreCase(url.getProtocol())) throw new Exception("Solo HTTPS");
         String host = url.getHost().toLowerCase(Locale.ROOT);
-        if (!host.equals("github.com") && !host.equals("objects.githubusercontent.com")) throw new Exception("Dominio no confiable");
-    }
-
-    private String bytesHex(byte[] bytes) {
-        StringBuilder out = new StringBuilder();
-        for (byte value : bytes) out.append(String.format(Locale.ROOT, "%02x", value & 0xff));
-        return out.toString();
+        if (!host.equals("github.com") && !host.equals("objects.githubusercontent.com") &&
+            !host.equals("release-assets.githubusercontent.com")) {
+            throw new Exception("Dominio no confiable");
+        }
     }
 
     private void deleteRecursively(File file) {
